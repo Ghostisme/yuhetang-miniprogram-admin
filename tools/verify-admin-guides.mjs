@@ -76,7 +76,7 @@ try{
     checks.push({scenario:'completion-persists-after-reload-and-module-revisit',width})
     await navigate(page,'imports','资料导入')
     await page.locator('.import-field-table tbody tr').first().waitFor()
-    const kinds=[['members','会员基础资料',6],['therapists','调理师资料',9],['stores','门店资料',7],['services','养护品项资料',8],['dianping-customers','大众点评客户',4],['dianping-orders','大众点评订单 / 预约记录',13]]
+    const kinds=[['members','会员基础资料',6],['therapists','调理师资料',9],['stores','门店资料',7],['services','总部品牌养护品项资料',8],['store-services','门店品项资料',9],['dianping-customers','大众点评客户',4],['dianping-orders','大众点评订单 / 预约记录',13]]
     for(const [kind,label,fields] of kinds){
       if(kind!=='members'){
         await page.getByRole('combobox',{name:'导入资料类型',exact:true}).click()

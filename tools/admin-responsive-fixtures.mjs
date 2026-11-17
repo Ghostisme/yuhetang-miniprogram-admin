@@ -62,7 +62,7 @@ export async function mockAdmin(context, hq = true, {guidesSeen = true} = {}) {
     if(path==='/api/admin/inbox/read'&&request.method()==='POST')return json({ok:true})
     if(request.method()!=='GET'){unknown.push(`${request.method()} ${path}`);return route.fulfill({status:405,json:{message:'Visual audit does not write business data'}})}
     if(path.startsWith('/api/admin/import-guides/')){
-      const match=path.match(/^\/api\/admin\/import-guides\/(members|therapists|stores|services|dianping-customers|dianping-orders)(\/example)?$/)
+      const match=path.match(/^\/api\/admin\/import-guides\/(members|therapists|stores|services|store-services|dianping-customers|dianping-orders)(\/example)?$/)
       if(match){
         const extension=match[2]?'xlsx':'json'
         const body=await readFile(resolve('../yuhetang-miniprogram-backend/target-api/import-guide-fixtures',`${match[1]}.${extension}`))

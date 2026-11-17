@@ -1,0 +1,12 @@
+.data-imports .import-upload-controls{flex-wrap:wrap;align-items:center;gap:12px}
+.data-imports .import-upload-controls>.admin-select{min-width:220px;max-width:100%}
+.data-imports .import-upload-controls>input[type=file]{max-width:100%;min-width:0;flex:1 1 220px}
+.import-destinations{display:flex;flex-wrap:wrap;gap:14px 20px;padding:18px;margin:18px 0;border:1px solid var(--border,#dce4d5);border-radius:10px;background:var(--soft,#f7f9f4)}
+.import-destinations .admin-field{flex:1 1 260px;min-width:0;margin:0}
+.import-destinations .import-target-stores{flex:2 1 320px}
+.import-target-stores>.ant-select{width:100%;min-width:0}
+.import-target-stores .ant-select-selection-overflow{flex-wrap:wrap}
+.import-destinations>.field-note,.import-destinations>.button-row{flex-basis:100%;margin:0}
+.data-imports .import-result .table-scroll{max-height:420px;overflow:auto;overscroll-behavior:contain}
+.data-imports .import-result th{position:sticky;top:0;background:var(--soft,#f7f9f4);z-index:1}
+@media(max-width:600px){.import-destinations{padding:14px}.import-destinations .admin-field{flex-basis:100%}.data-imports .import-upload-controls>.admin-select{flex:1 1 100%}.import-destinations .button-row{flex-wrap:wrap}.data-imports .import-result .table-scroll{max-height:340px}}

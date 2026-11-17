@@ -4,6 +4,7 @@ export function moduleAllowed(id:string,permission:string,can:(code:string)=>boo
   if((id==='integrations'||id==='wechat-menu')&&!hq)return false
   if(id==='content')return can('content:read')||can('services:read')
   if(id==='stores')return can('stores:write')||can('rules:write')
+  if(id==='imports')return (hq&&can('imports:write'))||can('services:write')
   return can(permission)
 }
 
