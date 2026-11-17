@@ -1,0 +1,29 @@
+.service-overview { min-width:0; }
+.service-overview-filters { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:16px; }
+.service-overview-filters > .ant-input { flex:1 1 260px; min-width:0; }
+.service-overview-filters > .admin-select { flex:0 1 180px; min-width:160px; }
+.service-overview-count { margin-left:auto; color:#7d8878; font-size:13px; overflow-wrap:anywhere; }
+.service-overview-bulk { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; }
+.service-overview-list { min-height:200px; max-height:54dvh; overflow:auto; overscroll-behavior:contain; border-block:1px solid #e6ebdf; }
+.service-overview-list th { position:sticky; top:0; z-index:1; background:#f4f6ee; }
+.service-overview-list td { vertical-align:middle; }
+.service-overview-list td small { display:block; margin-top:5px; color:#7d8878; }
+.service-overview-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.service-overview-pagination { display:flex; justify-content:flex-end; padding-top:16px; }
+.service-overview-modes { margin-bottom:16px; }
+@media(max-width:767px){
+  #root .operations .service-overview > .card-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; margin-bottom:12px; }
+  .service-overview > .card-heading > div:first-child { display:contents; }
+  .service-overview > .card-heading h3 { margin:0; }
+  .service-overview > .card-heading p { grid-column:1/-1; grid-row:2; margin:0; }
+  .service-overview > .card-heading > .button-row { margin:0; grid-column:2; grid-row:1; }
+  .service-overview-filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-bottom:8px; }
+  .service-overview-filters > .ant-input { grid-column:1/-1; }
+  .service-overview-filters > .admin-select { min-width:0; width:100%; }
+  .service-overview-count { grid-column:1/-1; margin-left:0; font-size:12px; }
+  .service-overview-bulk { gap:8px; padding:8px 0; font-size:12px; }
+  .service-overview-bulk > .button-row { flex-wrap:wrap; gap:6px; margin:0; }
+  #root .operations .service-overview-bulk .ant-btn { padding:0 8px; font-size:12px; }
+  .service-overview-list { max-height:56dvh; }
+  .service-overview-pagination { justify-content:flex-start; }
+}

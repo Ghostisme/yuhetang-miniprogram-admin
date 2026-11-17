@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises'
 import {resolve,sep,extname} from 'node:path'
+import {createHash} from 'node:crypto'
 import ts from 'typescript'
 
 // All browser requests are intercepted. No production API or database is used.
@@ -19,7 +20,7 @@ async function fixture({hq=false,readonly=false}={}){
   const context=await browser.newContext({viewport:{width:1680,height:1100}});contexts.push(context);context.setDefaultTimeout(12000)
   const state={site:structuredClone(initial),stores:structuredClone(stores),services:{shanghai:structuredClone(services),bailemen:[{...structuredClone(services[0]),id:'care-other',name:'本店独立养护',steps:['百乐门接待']}]},rules:{shanghai:structuredClone(initialRules),bailemen:{...structuredClone(initialRules),closedDates:['2026-12-25']}},writes:[]}
   const permissions=hq?['content:read','services:read',...(!readonly?['content:write','content:publish','services:write','stores:write','rules:write','assets:read']:[])]:['services:read',...(!readonly?['services:write','stores:write','rules:write','assets:read']:[])]
-  await context.addInitScript(()=>sessionStorage.setItem('yht-admin-token','list-editor-fixture'))
+  await context.addInitScript(()=>{sessionStorage.setItem('yht-admin-token','list-editor-fixture');for(const identity of ['fixture-hq','fixture-branch'])for(const module of ['content','stores'])localStorage.setItem(`yht-admin-guide:v2:${identity}:${module}`,'done')})
   await context.route('**/*',async route=>{
     const url=new URL(route.request().url())
     if(url.origin!==origin){unknown.push(url.origin+url.pathname);return route.abort()}
@@ -36,6 +37,7 @@ async function fixture({hq=false,readonly=false}={}){
       if(path==='/api/admin/stores')return json(state.stores)
       if(path==='/api/site')return json({...state.site,stores:state.stores.map(store=>({...store,services:state.services[store.id]}))})
       if(path==='/api/admin/content')return json(state.site)
+      if(path==='/api/admin/services')return json({items:[],total:0,page:1,pageSize:20,enabledTotal:0,disabledTotal:0})
       if(path==='/api/admin/assets')return json([{id:'asset-1',title:'门店环境',url:'/media/store-07.webp'},{id:'asset-2',title:'养护空间',url:'/media/ritual.webp'}])
       const match=path.match(/^\/api\/admin\/stores\/(shanghai|bailemen)\/(services|rules|slots)$/)
       if(match)return json(match[2]==='slots'?[]:state[match[2]][match[1]])
@@ -57,7 +59,7 @@ async function fixture({hq=false,readonly=false}={}){
     unknown.push(method+' '+path);return route.fulfill({status:404,json:{message:'Unmocked API blocked'}})
   })
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error'&&/same key|unique .key. prop/i.test(message.text()))errors.push(message.text())});page.on('dialog',dialog=>dialog.accept())
-  await page.goto(origin+'/admin');await menu(page,'品牌与内容').click();await page.getByRole('button',{name:'养护项目',exact:true}).click();await steps(page).waitFor()
+  await page.goto(origin+'/admin');await menu(page,'品牌与内容').click();if(hq)await page.getByRole('button',{name:'品牌展示内容',exact:true}).click();await page.getByRole('button',{name:'养护项目',exact:true}).click();await steps(page).waitFor()
   return {page,state}
 }
 const menu=(page,name)=>page.locator('.ops-sidebar').getByRole('button',{name,exact:true})
@@ -153,6 +155,6 @@ try{
   checks.push('扫描全部 TSX 输入处理器，没有边输入边 split/filter(Boolean) 删除空行或分隔符的遗留操作')
   assert.deepEqual(errors,[]);assert.deepEqual(unknown,[])
 }catch(error){failure=error;for(let i=0;i<contexts.length;i++){const page=contexts[i].pages()[0];await page?.screenshot({path:resolve(output,`failure-${i}.png`),fullPage:true}).catch(()=>{});await writeFile(resolve(output,`failure-${i}-aria.txt`),await page?.locator('body').ariaSnapshot().catch(()=>'')||'')}}
-finally{await browser.close();await writeFile(resolve(output,'result.json'),JSON.stringify({at:new Date().toISOString(),checks,errors,unknown,audit,liveApisUsed:false,cloudDatabaseModified:false,failure:failure?.stack},null,2))}
+finally{await browser.close();await writeFile(resolve(output,'result.json'),JSON.stringify({status:failure?'failed':'passed',builtIndexSha256:createHash('sha256').update(await readFile(resolve(dist,'index.html'))).digest('hex'),at:new Date().toISOString(),checks,errors,unknown,audit,liveApisUsed:false,cloudDatabaseModified:false,failure:failure?.stack},null,2))}
 if(failure)throw failure
 console.log(JSON.stringify({checks,errors,unknown,audit,output},null,2))

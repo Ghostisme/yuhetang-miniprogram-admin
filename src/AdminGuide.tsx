@@ -37,10 +37,10 @@ const guides:Record<string,Guide>={
     {title:"开放前检查本店项目",description:"核实本店品项、接待人员与规则后再开放在线申请。展示营业时间是公开文案，可预约时段以实际规则为准。",targets:[".settings-profile-media .toggle-field",".store-overview-card .tag-row",".store-overview-card h3",".scope-control"]},
   ]},
   content:{name:'品牌与内容',steps:[
-    {title:"品牌内容与门店项目分别维护",description:"全部门店范围用于品牌内容；切到具体门店后维护该店独立品项，修改不会自动同步到其他门店。",targets:[".scope-control"]},
-    {title:"先选择内容板块",description:"在这里切换首页、养护项目、品牌好物和空间相册。先选择板块，再定位具体要编辑的条目。",targets:[".content-toolbar .segmented",".catalog-navigation"]},
-    {title:"定位文案与图片",description:"按分组或条目定位内容。相册图片和养护步骤可用加号、减号逐条维护，图片可从素材中选用。",targets:[".content-section-tabs",".catalog-navigation",".content-form .admin-field"]},
-    {title:"先保存，再核对发布",description:"品牌内容先保存草稿，再由有权限的账号发布；门店项目按保存提示生效。发布前核对图片、时长与上下架状态。",targets:[".content-toolbar .button-row",".content-toolbar"]},
+    {title:"总部统一管理全部门店",description:"总部在全部门店范围查看各店品项并控制上下架；切到具体门店可维护项目详情。门店账号的查看和维护权限由总部配置。",targets:[".scope-control"]},
+    {title:"先选择管理内容",description:"总部可在全部门店品项和品牌展示内容间切换。门店品项按所属门店保留，品牌内容包含首页、养护介绍、产品和相册。",targets:[".content-toolbar .segmented",".catalog-navigation"]},
+    {title:"定位需要维护的项目",description:"总部总览可按名称、分类和上下架状态筛选，并进入本店编辑。详情中的相册图片和养护步骤可用加号、减号逐条维护。",targets:[".service-overview-filters",".content-section-tabs",".catalog-navigation",".content-form .admin-field"]},
+    {title:"核对上下架与发布",description:"门店品项开关直接保存；批量操作只处理当前页选中的项目。品牌内容先保存草稿，再由有权限的账号发布。",targets:[".service-overview-bulk",".content-toolbar .button-row",".content-toolbar"]},
     {title:"到客户侧确认实际效果",description:"保存或发布后，在小程序核对对应门店、项目和相册。只有查看权限的账号可以预览，不能保存或发布。",targets:[".content-toolbar .segmented",".scope-control"]},
   ]},
   notifications:{name:'消息中心',steps:[

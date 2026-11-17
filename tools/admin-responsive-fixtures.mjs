@@ -78,6 +78,7 @@ export async function mockAdmin(context, hq = true, {guidesSeen = true} = {}) {
     if(path==='/api/admin/me')return json({id:hq?'hq-user':'store-user',name:hq?'总部管理员':'百乐门店长',hq,storeId:hq?'':'bailemen',roleIds:[hq?'hq':'manager'],permissions:hq?permissions:roles[1].permissions})
     if(path==='/api/admin/stores')return json(stores)
     if(path==='/api/site'||path==='/api/admin/content')return json(site)
+    if(path==='/api/admin/services')return json({items:stores.flatMap(store=>services.map(item=>({...item,storeId:store.id,storeName:store.name,storeEnabled:store.enabled}))),total:stores.length*services.length,page:1,pageSize:20,enabledTotal:stores.length*services.length,disabledTotal:0})
     if(path==='/api/admin/dashboard')return json({counts:[{status:'PENDING',total:8},{status:'CONFIRMED',total:12},{status:'COMPLETED',total:36}],trend:Array.from({length:7},(_,i)=>({date:`2026-11-0${i+1}`,count:3+i*2})),sources:[{source:'MINIPROGRAM',total:40},{source:'PHONE',total:16}],recent:bookings.slice(0,4)})
     if(path==='/api/admin/appointments')return json({items:currentBookings,total:currentBookings.length,page:1})
     if(/^\/api\/admin\/appointments\/[^/]+\/slots$/.test(path)||/^\/api\/stores\/[^/]+\/slots$/.test(path))return json({date:'2026-11-07',storeId:'bailemen',rules,slots:[{time:'10:00',capacity:4,used:1,remaining:3,available:true},{time:'14:30',capacity:4,used:0,remaining:4,available:true}]})

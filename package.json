@@ -21,6 +21,7 @@
     "verify:notification-scroll": "node tools/verify-notification-scroll.mjs",
     "verify:wechat-menu": "node tools/verify-wechat-menu.mjs",
     "verify:list-editors": "node tools/verify-list-editors.mjs",
+    "verify:service-overview": "node tools/verify-service-overview.mjs",
     "verify:dianping": "node tools/verify-dianping.mjs",
     "verify:viewport": "node tools/verify-admin-viewport.mjs",
     "verify:appearance": "node tools/verify-admin-appearance.mjs",

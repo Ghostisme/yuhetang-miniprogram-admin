@@ -24,6 +24,7 @@ import {useCompactLayout} from './use-compact-layout'
 import ClosedDatesEditor,{closedDates,invalidClosedDate} from './components/ClosedDatesEditor'
 import LaunchModeSettings from './LaunchModeSettings'
 import AdminGuide from './AdminGuide'
+import StoreServiceOverview from './StoreServiceOverview'
 
 export type Ctx={me:AdminIdentity;stores:StoreItem[];store:string;setStore:(s:string)=>void;refreshStores:()=>Promise<void>;can:(p:string)=>boolean;notify:(s:string)=>void;openNotification?:(row:Row)=>void}
 const sourceLabels:Row={MINIPROGRAM:'小程序',PHONE:'电话',WECHAT:'微信',DIANPING:'大众点评',WALKIN:'到店'}
@@ -241,6 +242,13 @@ function StoreSettingsDetail({ctx,sid}:{ctx:Ctx;sid:string}){
 function StoreProjects({store}:{store:Row;setStore:(s:Row)=>void}){return <div className="store-projects"><h4>本店开放项目</h4><p className="field-note">{store.name}的项目名称、时长、介绍和上下架，请在「品牌与内容 → 养护项目」中维护，保存后预约页面同步生效。</p></div>}
 
 function ContentEditor({ctx}:{ctx:Ctx}){
+  const overview=ctx.me.hq&&!ctx.store&&ctx.can('services:read')
+  const [mode,setMode]=useState('stores')
+  if(!overview)return <ContentDetailEditor ctx={ctx}/>
+  return <><div className="content-toolbar service-overview-modes"><div className="segmented" aria-label="总部品项与品牌管理"><ActionButton className={mode==='stores'?'active':''} onClick={()=>setMode('stores')}>全部门店品项</ActionButton>{ctx.can('content:read')&&<ActionButton className={mode==='brand'?'active':''} onClick={()=>setMode('brand')}>品牌展示内容</ActionButton>}</div></div>{mode==='brand'&&ctx.can('content:read')?<ContentDetailEditor ctx={ctx}/>:<StoreServiceOverview ctx={ctx}/>}</>
+}
+
+function ContentDetailEditor({ctx}:{ctx:Ctx}){
   const storeId=ctx.me.hq?ctx.store:ctx.me.storeId,scoped=!!storeId
   const canBrand=ctx.can('content:read'),canServices=scoped&&ctx.can('services:read'),needsStore=!scoped&&!canBrand
   const contentTabs=[['home','首页与品牌'],['services','养护项目'],['products','品牌产品'],['gallery','空间相册']].filter(([id])=>id==='services'?(scoped?canServices:canBrand):canBrand)
@@ -361,7 +369,7 @@ function RolesEditor({ctx}:{ctx:Ctx}){
   }
   return <section className="ops-card">
     <div className="card-heading"><div><h3>角色与模块授权</h3><p>由总部配置岗位权限，再在用户管理中分配角色。菜单、操作按钮和接口使用同一套授权。</p></div>{ctx.me.hq&&ctx.can('roles:write')&&<ActionButton className="a-primary" onClick={()=>{setError('');setEdit({id:'',name:'',dataScope:'STORE',permissions:['appointments:read'],builtin:false})}}><Plus size={15}/>新建角色</ActionButton>}</div>
-    <div className="admin-note">“品牌与内容”包含品牌预览和本店养护项目权限。门店可独立维护本店项目；总部品牌草稿与发布按总部岗位授权。修改共享角色会影响所有关联账号；需要单独授权某家门店时，请新建门店角色并在用户管理中分配。</div>
+    <div className="admin-note">“品牌与内容”包含品牌内容和门店品项权限。总部范围岗位可查看、管理全部门店品项；门店范围岗位仅管理本店，查看和维护权限由总部统一分配。总部品牌草稿与发布单独授权。修改共享角色会影响所有关联账号；需要单独授权某家门店时，请新建门店角色并在用户管理中分配。</div>
     <ErrorLine error={error}/>
     <div className="roles-grid">{rows.map(r=><article className="role-card" key={r.id} data-role-id={r.id}><ShieldCheck size={24}/><h3>{r.name}</h3><p>{r.dataScope==='GLOBAL'?'总部全部门店范围':'仅账号所属门店范围'}</p><div><strong>{r.permissions.length}</strong> 个权限点 <span>{r.builtin?'系统内置':'自定义'}</span></div><ActionButton className="a-secondary" onClick={()=>{setError('');setEdit(clone(r))}}>{canConfigure(r)?'配置权限':'查看权限明细'}</ActionButton></article>)}</div>
     {edit&&<Modal title={canConfigure(edit)?'角色与权限点配置':'角色权限明细'} onClose={()=>{if(!busy)setEdit(null)}} wide><form onSubmit={save}>
