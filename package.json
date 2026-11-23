@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "verify:audit": "node tools/verify-audit.mjs",
     "verify:therapists": "node tools/verify-therapist-stores.mjs",
+    "verify:therapist-deletion": "node tools/verify-therapist-deletion.mjs",
     "verify:e2e": "node tools/verify-e2e.mjs",
     "screenshots": "node tools/preview.mjs",
     "verify:store-chat": "node tools/verify-store-chat.mjs",

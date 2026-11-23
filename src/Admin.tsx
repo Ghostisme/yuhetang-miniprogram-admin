@@ -1,7 +1,7 @@
 import ResponsiveTable from './components/ResponsiveTable'
 import {startPolling} from './polling'
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode,type TextareaHTMLAttributes} from 'react'
-import {Bell,CalendarDays,Check,ChevronLeft,ChevronRight,Download,ExternalLink,Image,LayoutDashboard,Leaf,LogOut,MapPin,Menu,MessageCircle,Palette,Plus,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Users,UserRound,X} from 'lucide-react'
+import {Bell,CalendarDays,Check,ChevronLeft,ChevronRight,Download,ExternalLink,Image,LayoutDashboard,Leaf,LogOut,MapPin,Menu,MessageCircle,Palette,Plus,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Trash2,Users,UserRound,X} from 'lucide-react'
 import {api,claimLabels,clone,dateInput,displayTime,newId,statusLabels} from './api'
 import type {AdminIdentity,Appointment,Page,Row,Rules,Site,Slots,StoreItem,Therapist,ServiceItem} from './types'
 import MiniProgram,{Brand} from './MiniProgram'
@@ -130,6 +130,8 @@ function ManualBooking({ctx,onClose,onSaved}:{ctx:Ctx;onClose:()=>void;onSaved:(
 function Therapists({ctx}:{ctx:Ctx}){
   const store=ctx.me.hq?ctx.store:ctx.me.storeId
   const [rows,setRows]=useState<Therapist[]>([]),[serviceOptions,setServiceOptions]=useState<ServiceItem[]>([]),[servicesLoading,setServicesLoading]=useState(false),[edit,setEdit]=useState<Row|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true)
+  const [deleteTarget,setDeleteTarget]=useState<Therapist|null>(null),[deleteError,setDeleteError]=useState(''),[deleting,setDeleting]=useState(false)
+  const deleteInFlight=useRef(false)
   const currentStore=useRef(store);currentStore.current=store
   const requestVersion=useRef(0)
   const visibleStores=ctx.stores.filter(s=>!store||s.id===store)
@@ -141,7 +143,7 @@ function Therapists({ctx}:{ctx:Ctx}){
     }catch(e){if(currentStore.current===requestedStore&&requestVersion.current===request)setError(friendlyError(e))}
     finally{if(currentStore.current===requestedStore&&requestVersion.current===request)setLoading(false)}
   }
-  useEffect(()=>{setRows([]);setEdit(null);setError('');void refresh();return()=>{requestVersion.current++}},[store])
+  useEffect(()=>{setRows([]);setEdit(null);setDeleteTarget(null);setDeleteError('');setError('');void refresh();return()=>{requestVersion.current++}},[store])
   useEffect(()=>{let current=true;setServiceOptions([]);setServicesLoading(!!edit?.storeId);if(edit?.storeId)api<ServiceItem[]>(`/api/stores/${edit.storeId}/services`).then(r=>current&&setServiceOptions(r)).catch(e=>current&&setError(friendlyError(e))).finally(()=>current&&setServicesLoading(false));return()=>{current=false}},[edit?.storeId])
   async function save(e:React.FormEvent){
     e.preventDefault();if(!edit||busy||servicesLoading)return;setBusy(true)
@@ -150,6 +152,15 @@ function Therapists({ctx}:{ctx:Ctx}){
       await post('/api/admin/therapists',edit);setEdit(null);await refresh()
       ctx.notify(transferred?`调理师已转入${targetName}。${store?'查看范围保持不变，可切换至全部门店查看。':'总部仍显示全部门店。'}`:'调理师资料已保存。')
     }catch(e){setError(friendlyError(e))}finally{setBusy(false)}
+  }
+  async function deleteTherapist(){
+    if(!deleteTarget||deleteInFlight.current)return
+    deleteInFlight.current=true;setDeleting(true);setDeleteError('')
+    try{
+      await api(`/api/admin/therapists/${encodeURIComponent(deleteTarget.id)}`,{method:'DELETE',timeoutMessage:'删除结果尚未确认，请刷新调理师列表核实后再操作。'})
+      setRows(current=>current.filter(t=>t.id!==deleteTarget.id));setDeleteTarget(null)
+      ctx.notify('调理师已删除，历史预约记录已保留。');await refresh()
+    }catch(e){setDeleteError(friendlyError(e))}finally{deleteInFlight.current=false;setDeleting(false)}
   }
   return <section className="ops-card">
     <div className="card-heading"><div><h3>{store?ctx.stores.find(s=>s.id===store)?.name:'全部门店'} · 调理师资料</h3><p>{store?'当前查看本店调理师。':`总部汇总 ${ctx.stores.length} 家门店，按所属门店展示全部调理师。`}客户意向选择与前台分配仍限定预约门店。</p></div>
@@ -161,8 +172,13 @@ function Therapists({ctx}:{ctx:Ctx}){
       <div className="therapist-avatar">{t.image?<img src={t.image} alt={t.name}/>:<UserRound size={24}/>}</div>
       <h3>{t.name}</h3><span>{t.grade}</span><div className="therapist-store"><MapPin size={13}/><span>所属门店：{t.storeName}</span></div>
       <p>{t.specialty||'门店贴心接待'}</p><div className="tag-row"><span>{t.enabled?'在岗':'停用'}</span><span>{t.resting?'休息中':'可安排'}</span><span>{t.showOnClient?'客户可选':'仅后台'}</span></div>
-      {t.sample&&<small>本地示例资料 · 待替换</small>}{ctx.can('therapists:write')&&<ActionButton className="a-secondary" onClick={()=>{setError('');setEdit({...clone(t),originalStoreId:t.storeId})}}>编辑资料</ActionButton>}
+      {t.sample&&<small>本地示例资料 · 待替换</small>}{ctx.can('therapists:write')&&<div className="therapist-card-actions"><ActionButton type="button" className="a-secondary" onClick={()=>{setError('');setEdit({...clone(t),originalStoreId:t.storeId})}}>编辑资料</ActionButton><ActionButton type="button" className="a-danger" aria-label={`删除${t.name}`} onClick={()=>{setDeleteError('');setDeleteTarget(t)}}><Trash2 size={14}/>删除</ActionButton></div>}
     </article>)}</div>{!rows.some(t=>t.storeId===s.id)&&<Empty text="本店暂无调理师资料，可导入或新增"/>}</section>)}
+    <AntModal open={!!deleteTarget} title="删除调理师" centered width={480} okText="确认删除" cancelText="取消" okButtonProps={{danger:true,disabled:deleting}} cancelButtonProps={{disabled:deleting}} confirmLoading={deleting} closable={!deleting} maskClosable={!deleting} keyboard={!deleting} onCancel={()=>{if(!deleteInFlight.current)setDeleteTarget(null)}} onOk={()=>void deleteTherapist()} destroyOnHidden className="admin-modal">
+      <p>确认删除「{deleteTarget?.name}」（{deleteTarget?.storeName}）？</p>
+      <p className="field-note">删除后将从调理师列表和小程序可选人员中移除，历史预约记录保留。如有关联的未结束预约，请先处理预约。</p>
+      <ErrorLine error={deleteError}/>
+    </AntModal>
     {edit&&<Modal title="调理师资料" onClose={()=>setEdit(null)}><form onSubmit={save}>
       <Field label="所属门店">{ctx.me.hq?<SelectInput aria-label="调理师所属门店" required disabled={busy} value={edit.storeId} onChange={e=>{setError('');setEdit({...edit,storeId:e.target.value,serviceIds:[]})}}><option value="" disabled>请选择调理师所属门店</option>{ctx.stores.map(s=><option key={s.id} value={s.id} disabled={!s.enabled&&s.id!==edit.originalStoreId&&s.id!==edit.storeId}>{s.name}{!s.enabled?'（已停用）':''}</option>)}</SelectInput>:<TextInput aria-label="调理师所属门店" readOnly value={ctx.stores.find(s=>s.id===edit.storeId)?.name||edit.storeName||edit.storeId}/>}</Field>
       <p className="field-note">{ctx.me.hq?'总部可调整所属门店，客户选择与前台分配均以保存后的门店为准。':'所属门店由总部统一调整，门店账号可维护本店调理师资料。'}</p>
