@@ -26,12 +26,16 @@ def main():
     parser.add_argument('--daily', action='store_true', help='Include the automatic daily queue and existing-worker upgrade')
     parser.add_argument('--scheduling', action='store_true', help='Include verified store schedule conflict handling and delete/edit UI')
     parser.add_argument('--fast-member-query', action='store_true', help='Include verified top member-query fast path and priority first queries')
+    parser.add_argument('--member-matching', action='store_true', help='Include verified member identity matching and V21 without merging business data')
     args = parser.parse_args()
     require(not args.scheduling or args.daily, 'Scheduling package must retain the cumulative daily sync update')
     require(not args.fast_member_query or (args.daily and args.scheduling), 'Fast query package must retain daily sync and scheduling fixes')
+    require(not args.member_matching or args.fast_member_query, 'Member matching package must retain the cumulative fast-query update')
     release = args.release_id
     require(re.fullmatch(r'\d{8}-\d{6}', release), 'Invalid release ID')
     backend = ROOT.parent / 'yuhetang-miniprogram-backend'
+    commits = {name: PACKAGE.clean_commit(repo) for name, repo in
+               (('admin', ROOT), ('java', backend), ('miniprogram', ROOT.parent / 'yuhetang-miniprogram'))} if args.member_matching else {}
     title = f'yuhetang-server-update-{release}'
     folder, target = ROOT / 'releases' / title, ROOT / 'releases' / (title + '.tar.gz')
     require(not folder.exists() and not target.exists(), 'Release IDs are immutable')
@@ -74,11 +78,20 @@ def main():
     java_report = json.loads(java['validation.json'])
     tests = java_report['backendTests']
     require(tests['tests'] >= 346 and not any(tests[k] for k in ('failures', 'errors', 'skipped')), 'Full backend tests required')
-    require(java['reservation.jar'] == jar.read_bytes() and java_report['backendJarSha256'] == jar_sha and java_report['migrationFiles'] == 20, 'Java artifact mismatch')
+    require(java['reservation.jar'] == jar.read_bytes() and java_report['backendJarSha256'] == jar_sha
+            and java_report['migrationFiles'] == (21 if args.member_matching else 20), 'Java artifact mismatch')
+    if args.member_matching:
+        require(java_report.get('sourceCommit') == commits['java'] and java_report.get('sourceWorkingTreeDirty') is False,
+                'Java artifact must match the clean committed source')
+        require(tests['tests'] >= 408, 'Full member identity regression required')
     with zipfile.ZipFile(jar) as archive:
         require('BOOT-INF/classes/com/yuwatang/reservation/MemberDataSource.class' in archive.namelist(), 'Member source authority missing')
         require('BOOT-INF/classes/com/yuwatang/reservation/ServiceAutoReplyApi.class' in archive.namelist(), 'Auto-reply API missing')
         require('BOOT-INF/classes/db/migration/V20__service_account_auto_replies.sql' in archive.namelist(), 'Auto-reply schema missing')
+        if args.member_matching:
+            require('BOOT-INF/classes/db/migration/V21__member_identity_matching.sql' in archive.namelist()
+                    and 'BOOT-INF/classes/com/yuwatang/reservation/MemberMatching.class' in archive.namelist(),
+                    'Member identity implementation and migration missing')
     subprocess.run([sys.executable, '-B', '-X', 'utf8', str(ROOT / 'tools/package-release.py'), '--release-id', release], cwd=ROOT, check=True)
     admin = PACKAGE.read_zip(ROOT / 'releases' / f'yuhetang-admin-{release}.zip')
     for name, data in admin.items():
@@ -312,6 +325,32 @@ Java JAR SHA256: {jar_sha}
         payload['validation/summary.json'] = json_bytes(summary)
         payload['docs/门店预约规则与临时安排.md'] = payload['README.md']
         payload['README.md'] = (ROOT / 'docs/会员首次查询提速.md').read_text(encoding='utf-8').replace('@RELEASE@', release).replace('@BACKEND_TESTS@', str(tests['tests'])).encode('utf-8')
+    if args.member_matching:
+        path = ROOT / 'backups/member-matching/result.json'
+        report = json.loads(path.read_bytes())
+        require(report.get('status') == 'passed' and report.get('builtIndexSha256') == build_sha
+                and report.get('liveApisUsed') is False and report.get('errors') == [] and report.get('unknown') == []
+                and len(report.get('checks', [])) >= 5 and report.get('confirmRequests', 0) >= 8
+                and path.stat().st_mtime >= build.stat().st_mtime, 'Current member matching browser verification required')
+        payload['validation/member-matching.json'] = path.read_bytes()
+        newest = max(p.stat().st_mtime for p in (backend / 'src').rglob('*') if p.is_file())
+        for name, minimum in (('MemberMatchingIntegrationTest', 18), ('MemberMatchingMigrationTest', 1),
+                              ('MemberPhoneTest', 3), ('CustomerProfileIntegrationTest', 10)):
+            path = backend / f'target-api/surefire-reports/TEST-com.yuwatang.reservation.{name}.xml'
+            suite = ET.parse(path).getroot()
+            require(int(suite.attrib['tests']) >= minimum
+                    and all(int(suite.attrib.get(k, 0)) == 0 for k in ('failures', 'errors', 'skipped'))
+                    and path.stat().st_mtime >= newest, 'Current member matching tests required: ' + name)
+            payload[f'validation/{name}.xml'] = path.read_bytes()
+        for width in ('320', '390', '768', '1366'):
+            payload[f'preview/member-matching-{width}.png'] = (ROOT / f'backups/member-matching/{width}-matching.png').read_bytes()
+        summary = json.loads(payload['validation/summary.json'])
+        summary.update(memberIdentityMatching=True, preserveExistingBusinessData=True,
+                       newMigration='V21__member_identity_matching.sql', cumulativeMigrationCount=21,
+                       newMigrationInThisChange=True, miniprogramChangedByThisUpdate=True, sourceCommits=commits)
+        payload['validation/summary.json'] = json_bytes(summary)
+        payload['docs/会员首次查询提速.md'] = payload['README.md']
+        payload['README.md'] = (ROOT / 'docs/会员关联与累计部署.md').read_text(encoding='utf-8').replace('@RELEASE@', release).replace('@BACKEND_TESTS@', str(tests['tests'])).encode('utf-8')
     payload['manifest.json'] = json_bytes({
         'schemaVersion': 1, 'releaseId': release, 'scope': 'admin-and-java',
         'createdAt': dt.datetime.now(dt.timezone.utc).isoformat(), 'javaJarSha256': jar_sha, 'builtIndexSha256': build_sha,
