@@ -158,6 +158,8 @@ try{
     await page.getByRole('combobox',{name:'门店范围',exact:true}).click()
     await page.getByRole('option',{name:'全部门店',exact:true}).click()
     await navigate(page,'content','品牌与内容')
+    const brandEntry=page.getByRole('button',{name:'品牌展示内容',exact:true})
+    if(await brandEntry.count())await brandEntry.click()
     for(const label of ['首页与品牌','养护项目','品牌产品','空间相册']){
       await page.locator('.content-toolbar').getByRole('button',{name:label,exact:true}).click()
       await inspect(page,`${width}-content-${label}`)

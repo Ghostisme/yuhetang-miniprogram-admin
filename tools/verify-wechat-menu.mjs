@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {resolve,sep,extname} from 'node:path'
@@ -129,6 +130,6 @@ try{
   checks.push('只读人员无法编辑或发布；缺少服务号凭据仍能保存草稿；门店账号看不到服务号菜单入口')
   assert.deepEqual(errors,[]);assert.deepEqual(unknown,[])
 }catch(error){failure=error;const page=contexts[0]?.pages()[0];await page?.screenshot({path:resolve(output,'failure.png'),fullPage:true}).catch(()=>{});await writeFile(resolve(output,'failure-aria.txt'),await page?.locator('body').ariaSnapshot().catch(()=>'' )||'')}
-finally{await browser.close();await writeFile(resolve(output,'result.json'),JSON.stringify({at:new Date().toISOString(),checks,errors,unknown,failure:failure?.stack},null,2))}
+finally{await browser.close();await writeFile(resolve(output,'result.json'),JSON.stringify({at:new Date().toISOString(),status:failure?'failed':'passed',checks,errors,unknown,liveApisUsed:false,productionChanged:false,builtIndexSha256:createHash('sha256').update(await readFile(resolve(dist,'index.html'))).digest('hex'),failure:failure?.stack},null,2))}
 if(failure)throw failure
 console.log(JSON.stringify({checks,errors,unknown,output},null,2))
