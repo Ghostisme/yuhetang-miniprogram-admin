@@ -11,6 +11,7 @@ import AppointmentDetail from './AppointmentDetail'
 import Imports from './DataImports'
 import Customers from './Customers'
 import WechatMenu from './WechatMenu'
+import ServiceAutoReplies from './ServiceAutoReplies'
 import {DianpingIntegration,DianpingOrders} from './Dianping'
 import {useAdminNotifications} from './use-admin-notifications'
 import InboxPopover from './InboxPopover'
@@ -40,7 +41,7 @@ function Pager({page,total,size=20,onChange}:{page:number;total:number;size?:num
 function ErrorLine({error}:{error:string}){return error?<Alert type="error" showIcon title={error}/>:null}
 function StoreSelect({ctx,value,onChange,all=false}:{ctx:Ctx;value:string;onChange:(s:string)=>void;all?:boolean}){return <SelectInput aria-label="门店范围" value={value} onChange={e=>onChange(e.target.value)}>{all&&ctx.me.hq&&<option value="">全部门店</option>}{ctx.stores.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</SelectInput>}
 
-const adminMenus=[['dashboard','工作台','dashboard:read',LayoutDashboard],['appointments','预约管理','appointments:read',CalendarDays],['customers','客户档案','customers:read',Users],['therapists','调理师管理','therapists:read',UserRound],['chats','客户沟通','chat:read',MessageCircle],['stores','门店与时段','stores:write',MapPin],['content','品牌与内容','content:read',Palette],['assets','图片素材','assets:read',Image],['wechat-menu','服务号菜单','wechat-menu:read',MessageCircle],['users','用户管理','users:read',Users],['roles','角色与权限','roles:read',ShieldCheck],['notifications','消息中心','notifications:read',Bell],['imports','资料导入','imports:write',Download],['audit','操作日志','audit:read',SlidersHorizontal],['integrations','扩展与配置','integrations:read',Settings]] as const
+const adminMenus=[['dashboard','工作台','dashboard:read',LayoutDashboard],['appointments','预约管理','appointments:read',CalendarDays],['customers','客户档案','customers:read',Users],['therapists','调理师管理','therapists:read',UserRound],['chats','客户沟通','chat:read',MessageCircle],['stores','门店与时段','stores:write',MapPin],['content','品牌与内容','content:read',Palette],['assets','图片素材','assets:read',Image],['wechat-menu','服务号菜单','wechat-menu:read',MessageCircle],['service-replies','服务号自动回复','service-replies:read',MessageCircle],['users','用户管理','users:read',Users],['roles','角色与权限','roles:read',ShieldCheck],['notifications','消息中心','notifications:read',Bell],['imports','资料导入','imports:write',Download],['audit','操作日志','audit:read',SlidersHorizontal],['integrations','扩展与配置','integrations:read',Settings]] as const
 
 export default function Admin(){
   const [me,setMe]=useState<AdminIdentity|null>(null),[stores,setStores]=useState<StoreItem[]>([]),[store,setStore]=useState(''),[tab,setTab]=useState('dashboard'),[error,setError]=useState(''),[toast,setToast]=useState(''),[loading,setLoading]=useState(true),[login,setLogin]=useState({username:'',password:''}),[busy,setBusy]=useState(false),[showInbox,setShowInbox]=useState(false)
@@ -85,6 +86,7 @@ export default function Admin(){
   {viewTab==='notifications'&&<Notifications key={me.id} ctx={ctx}/>}
   {viewTab==='assets'&&<Assets ctx={ctx}/>}
   {viewTab==='wechat-menu'&&<WechatMenu ctx={ctx}/>}
+  {viewTab==='service-replies'&&<ServiceAutoReplies key={me.id} ctx={ctx}/>}
   {viewTab==='imports'&&<Imports ctx={ctx}/>}
   {viewTab==='audit'&&<Audit ctx={ctx}/>}
   {viewTab==='integrations'&&<Integrations ctx={ctx}/>}
