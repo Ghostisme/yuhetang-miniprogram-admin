@@ -24,7 +24,7 @@ import ImageListEditor,{imagePaths} from './components/ImageListEditor'
 import ImageField,{AssetUploadProvider,useAssetUploads} from './components/AssetImages'
 import StepListEditor,{serviceSteps} from './components/StepListEditor'
 import {useCompactLayout} from './use-compact-layout'
-import ClosedDatesEditor,{closedDates,invalidClosedDate} from './components/ClosedDatesEditor'
+import StoreScheduling,{type ScheduleOverride} from './StoreScheduling'
 import LaunchModeSettings from './LaunchModeSettings'
 import AdminGuide from './AdminGuide'
 import StoreServiceOverview from './StoreServiceOverview'
@@ -209,10 +209,10 @@ function StoreSettings({ctx}:{ctx:Ctx}){
 }
 function StoreSettingsDetail({ctx,sid}:{ctx:Ctx;sid:string}){
   const {uploading}=useAssetUploads()
-  const [store,setStore]=useState<Row|null>(null),[rules,setRules]=useState<Rules|null>(null),[error,setError]=useState(''),[override,setOverride]=useState({date:dateInput(1),time:'*',capacity:4,closed:false}),[overrides,setOverrides]=useState<Row[]>([])
+  const [store,setStore]=useState<Row|null>(null),[rules,setRules]=useState<Rules|null>(null),[error,setError]=useState(''),[overrides,setOverrides]=useState<ScheduleOverride[]>([])
   const [section,setSection]=useState('profile')
-  useEffect(()=>{let current=true;api<StoreItem[]>('/api/admin/stores').then(rows=>current&&setStore(rows.find(s=>s.id===sid)||null)).catch(e=>current&&setError(e.message));if(ctx.can('rules:write')){api<Rules>(`/api/admin/stores/${sid}/rules`).then(r=>current&&setRules(r)).catch(e=>current&&setError(e.message));api<Row[]>(`/api/admin/stores/${sid}/slots`).then(r=>current&&setOverrides(r)).catch(e=>current&&setError(e.message))}return()=>{current=false}},[sid])
-  async function save(type:string){if(type==='profile'&&uploading)return;try{if(type==='profile'&&ctx.can('stores:write')){setStore(await post(`/api/admin/stores/${sid}`,{...store,gallery:imagePaths(store?.gallery||[])}));await ctx.refreshStores()}if(type==='rules'&&rules&&ctx.can('rules:write')){const invalid=invalidClosedDate(rules.closedDates);if(invalid)throw new Error(`休店日期 ${invalid} 无效，请使用 YYYY-MM-DD 格式的真实日期。`);setRules(await post(`/api/admin/stores/${sid}/rules`,{...rules,closedDates:closedDates(rules.closedDates)}))}if(type==='slot'){await post(`/api/admin/stores/${sid}/slots`,override);setOverrides(await api(`/api/admin/stores/${sid}/slots`))}ctx.notify('门店配置已保存。');setError('')}catch(e){setError(friendlyError(e))}}
+  useEffect(()=>{let current=true;api<StoreItem[]>('/api/admin/stores').then(rows=>current&&setStore(rows.find(s=>s.id===sid)||null)).catch(e=>current&&setError(e.message));if(ctx.can('rules:write')){api<Rules>(`/api/admin/stores/${sid}/rules`).then(r=>current&&setRules(r)).catch(e=>current&&setError(e.message));api<ScheduleOverride[]>(`/api/admin/stores/${sid}/slots`).then(r=>current&&setOverrides(r)).catch(e=>current&&setError(e.message))}return()=>{current=false}},[sid])
+  async function saveProfile(){if(uploading||!ctx.can('stores:write'))return;try{setStore(await post(`/api/admin/stores/${sid}`,{...store,gallery:imagePaths(store?.gallery||[])}));await ctx.refreshStores();ctx.notify('门店资料已保存。');setError('')}catch(e){setError(friendlyError(e))}}
   if(!store)return <Empty text="正在读取门店配置…"/>
   return <>
     <ErrorLine error={error}/>
@@ -221,7 +221,7 @@ function StoreSettingsDetail({ctx,sid}:{ctx:Ctx;sid:string}){
     </div>
     <section className="ops-card settings-panel" data-section={section}>
       {section==='profile'&&<>
-        <div className="card-heading"><div><h3>门店公开信息</h3><p>调整后同步到客户门店展示页。</p></div>{ctx.can('stores:write')&&<ActionButton className="a-primary" disabled={uploading} onClick={()=>void save('profile')}>保存门店资料</ActionButton>}</div>
+        <div className="card-heading"><div><h3>门店公开信息</h3><p>调整后同步到客户门店展示页。</p></div>{ctx.can('stores:write')&&<ActionButton className="a-primary" disabled={uploading} onClick={()=>void saveProfile()}>保存门店资料</ActionButton>}</div>
         <DisabledFieldset disabled={!ctx.can('stores:write')} className="settings-profile">
           <aside className="settings-profile-media">
             <img className="settings-store-cover" src={store.image} alt={store.name}/>
@@ -239,28 +239,7 @@ function StoreSettingsDetail({ctx,sid}:{ctx:Ctx;sid:string}){
           </div>
         </DisabledFieldset>
       </>}
-      {section==='rules'&&rules&&<>
-        <div className="card-heading"><div><h3>预约时段与名额</h3><p>按开始时段及同行人数计数；不自动锁定老师、房间或床位。</p></div><ActionButton className="a-primary" onClick={()=>void save('rules')}>保存预约规则</ActionButton></div>
-        <div className="settings-rule-fields">
-          <Field label="开始营业"><TextInput type="time" value={rules.opens} onChange={e=>setRules({...rules,opens:e.target.value})}/></Field>
-          <Field label="结束营业"><TextInput type="time" value={rules.closes} onChange={e=>setRules({...rules,closes:e.target.value})}/></Field>
-          <Field label="开始时段间隔"><SelectInput value={rules.interval} onChange={e=>setRules({...rules,interval:Number(e.target.value)})}>{[15,30,60].map(v=><option key={v} value={v}>{v}分钟</option>)}</SelectInput></Field>
-          {[['capacity','每时段人数名额'],['advanceDays','提前可约天数'],['minLeadMinutes','最短提前分钟'],['cancelHours','自助取消 / 改约提前小时'],['maxHeadcount','每笔最多同行人数'],['phoneOpenLimit','同电话最多未结束笔数'],['remindMinutes','到店前提醒分钟']].map(([key,label])=><Field key={key} label={label}><TextInput type="number" min="0" value={Number(rules[key as keyof Rules])} onChange={e=>setRules({...rules,[key]:Number(e.target.value)})}/></Field>)}
-          <ClosedDatesEditor value={rules.closedDates} onChange={dates=>setRules({...rules,closedDates:dates})}/>
-        </div>
-        <div className="admin-note">已有申请占用的名额不能直接清零。待确认超时与迟到只提醒工作人员处理，不会自动取消。</div>
-      </>}
-      {section==='overrides'&&rules&&<>
-        <div className="card-heading"><div><h3>临时停约 / 名额覆盖</h3><p>按日期或具体时段调整名额，已有安排可点选后编辑。</p></div><ActionButton className="a-primary" onClick={()=>void save('slot')}>保存临时安排</ActionButton></div>
-        <div className="settings-rule-fields">
-          <Field label="覆盖日期"><TextInput type="date" min={dateInput()} value={override.date} onChange={e=>setOverride({...override,date:e.target.value})}/></Field>
-          <Field label="开始时间（* 为全天）"><TextInput value={override.time} onChange={e=>setOverride({...override,time:e.target.value})}/></Field>
-          <Field label="覆盖名额"><TextInput type="number" min="0" value={override.capacity} onChange={e=>setOverride({...override,capacity:Number(e.target.value)})}/></Field>
-        </div>
-        <Toggle label="暂停该日 / 该时段的新申请" value={override.closed} onChange={v=>setOverride({...override,closed:v})}/>
-        <h4>已保存的临时安排</h4>
-        {overrides.length?<div className="slot-overrides">{overrides.map(o=><ActionButton className="a-secondary" key={o.bookingDate+o.startTime} onClick={()=>setOverride({date:o.bookingDate,time:o.startTime,capacity:o.capacity,closed:o.closed})}>{o.bookingDate} · {o.startTime==='*'?'全天':o.startTime} · {o.closed?'暂停新申请':`${o.capacity}位`} · 编辑</ActionButton>)}</div>:<p className="field-note">暂无临时安排。全天暂停会同时限制当天所有时段。</p>}
-      </>}
+      {section!=='profile'&&rules&&<StoreScheduling sid={sid} section={section} rules={rules} overrides={overrides} onRulesSaved={setRules} onOverridesChange={setOverrides} notify={ctx.notify}/>}
     </section>
   </>
 }

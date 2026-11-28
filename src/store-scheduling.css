@@ -1,0 +1,52 @@
+.operations .store-scheduling { min-width: 0; }
+.operations .store-scheduling > .ant-alert { margin-bottom: 18px; }
+.operations .store-scheduling .schedule-picker,
+.operations .store-scheduling .ant-input-number,
+.operations .closed-date-picker .schedule-picker { width: 100%; min-width: 0; }
+#root .operations .schedule-picker .ant-picker-input > input,
+#root .operations .store-scheduling .ant-input-number-input { border: 0; padding: 0; background: transparent; box-shadow: none; min-height: 0; height: auto; }
+#root .operations .store-scheduling .ant-input-number { min-height: 38px; }
+#root .operations .store-scheduling .ant-input-number-input { height: 36px; padding: 6px 11px; font-size: 14px; }
+.operations .schedule-picker { min-height: 38px; }
+.operations .closed-date-picker { min-width: 0; display: grid; gap: 5px; }
+.operations .closed-date-picker > small { color: #9a5c19; overflow-wrap: anywhere; }
+.operations .store-scheduling .settings-rule-fields { margin: 22px 0; }
+.operations .store-scheduling .admin-note { margin-top: 22px; }
+.operations .schedule-body { display: grid; grid-template-columns: minmax(300px, .85fr) minmax(0, 1.15fr); align-items: start; gap: 24px; }
+.operations .schedule-form, .operations .schedule-list { min-width: 0; padding: 20px; border: 1px solid #e1e8d9; border-radius: 10px; }
+.operations .schedule-form { background: #f9fbf6; }
+.operations .schedule-form > .admin-field { display: grid; gap: 10px; margin: 0 0 18px; }
+.operations .schedule-form .ant-radio-group { display: flex; flex-wrap: wrap; gap: 10px; }
+.operations .schedule-form .ant-radio-button-wrapper { height: auto; min-height: 36px; border-radius: 6px; border-inline-start-width: 1px; white-space: normal; }
+.operations .schedule-form .ant-radio-button-wrapper::before { display: none; }
+.operations .schedule-form .ant-radio-button-wrapper > span:last-child { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.operations .schedule-form > .field-note { margin: 0 0 18px; }
+.operations .schedule-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.operations .schedule-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.operations .schedule-section-heading h4 { margin: 0; color: #3e5441; font-size: 15px; }
+.operations .schedule-section-heading h4 small { color: #828d7e; font-weight: 400; margin-left: 8px; }
+.operations .schedule-list > .ant-alert { margin-bottom: 14px; }
+.operations .schedule-list-scroll { max-height: min(600px, 65vh); overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.operations .schedule-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding: 16px 2px; border-bottom: 1px solid #e4ecd7; }
+.operations .schedule-row:first-child { padding-top: 4px; }
+.operations .schedule-row:last-child { border-bottom: 0; }
+.operations .schedule-row.is-editing { background: #f1f6eb; outline: 1px solid #d5dfca; outline-offset: -1px; border-radius: 6px; padding-inline: 8px; }
+.operations .schedule-row-info { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px; }
+.operations .schedule-row-info strong { color: #3e5441; }
+.operations .schedule-row-info > .ant-tag { margin: 0; }
+.operations .schedule-row-warning { flex-basis: 100%; color: #9a5c19; line-height: 1.6; }
+.operations .schedule-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.operations .schedule-rest-days { display: grid; gap: 6px; font-size: 13px; line-height: 1.7; background: #f7f5ed; padding: 12px; border-radius: 6px; margin-bottom: 15px; overflow-wrap: anywhere; }
+.operations .schedule-rest-days small { color: #7c806f; }
+.operations .schedule-empty { text-align: center; color: #8d9685; padding: 32px 10px; }
+@media (max-width: 1100px) { .operations .schedule-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .operations .schedule-picker { min-height: 44px; }
+  #root .operations .store-scheduling .ant-input-number { min-height: 44px; }
+  #root .operations .store-scheduling .ant-input-number-input { height: 42px; font-size: 16px; }
+  #root .operations .schedule-picker .ant-picker-input > input { font-size: 16px; }
+  .operations .schedule-form, .operations .schedule-list { padding: 14px; }
+  .operations .schedule-row-info { flex-basis: 100%; }
+  .operations .schedule-row-actions { width: 100%; }
+  .operations .schedule-row-actions > button { flex: 1; }
+}

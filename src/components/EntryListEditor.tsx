@@ -1,4 +1,4 @@
-import {useId,useLayoutEffect,useRef,useState} from 'react'
+import {useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowDown,ArrowUp,Minus,Plus} from 'lucide-react'
 import {ActionButton,TextArea,TextInput} from './AdminControls'
 import './entry-list-editor.css'
@@ -7,7 +7,7 @@ import './entry-list-editor.css'
 export const nonemptyEntries=(values:string[])=>values.map(value=>value.trim()).filter(Boolean)
 export const uniqueEntries=(values:string[])=>[...new Set(nonemptyEntries(values))]
 
-export default function EntryListEditor({label,unit,addLabel,batchLabel,value,onChange,disabled=false,type='text',reorder=true,className='',placeholder,hint,separator=/\r\n|\r|\n/}:{label:string;unit:string;addLabel:string;batchLabel:string;value:string[];onChange:(value:string[])=>void;disabled?:boolean;type?:'text'|'date';reorder?:boolean;className?:string;placeholder?:string;hint:string;separator?:RegExp}){
+export default function EntryListEditor({label,unit,addLabel,batchLabel,value,onChange,disabled=false,type='text',reorder=true,className='',placeholder,hint,separator=/\r\n|\r|\n/,renderInput}:{label:string;unit:string;addLabel:string;batchLabel:string;value:string[];onChange:(value:string[])=>void;disabled?:boolean;type?:'text'|'date';reorder?:boolean;className?:string;placeholder?:string;hint:string;separator?:RegExp;renderInput?:(value:string,index:number,onChange:(value:string)=>void)=>ReactNode}){
   const id=useId(),editor=useRef<HTMLDivElement>(null),focusRow=useRef<number|null>(null)
   const [batch,setBatch]=useState(false)
   useLayoutEffect(()=>{
@@ -28,7 +28,7 @@ export default function EntryListEditor({label,unit,addLabel,batchLabel,value,on
     </div>
     <div className="entry-list-rows">{value.map((entry,index)=><div className="entry-list-row" data-entry-row={index} key={index}>
       <span className="entry-row-number" aria-hidden="true">{String(index+1).padStart(2,'0')}</span>
-      <TextInput type={type} aria-label={`${label}第 ${index+1} ${unit}`} disabled={disabled} value={entry} placeholder={placeholder} onChange={event=>onChange(value.map((old,i)=>i===index?event.target.value:old))} onKeyDown={event=>{
+      {renderInput?renderInput(entry,index,next=>onChange(value.map((old,i)=>i===index?next:old))):<TextInput type={type} aria-label={`${label}第 ${index+1} ${unit}`} disabled={disabled} value={entry} placeholder={placeholder} onChange={event=>onChange(value.map((old,i)=>i===index?event.target.value:old))} onKeyDown={event=>{
         if(event.key==='Enter'&&!event.nativeEvent.isComposing&&event.keyCode!==229){event.preventDefault();add(index+1)}
       }} onPaste={event=>{
         if(type!=='text')return
@@ -39,7 +39,7 @@ export default function EntryListEditor({label,unit,addLabel,batchLabel,value,on
         lines[0]=entry.slice(0,input.selectionStart??0)+lines[0]
         lines[lines.length-1]+=entry.slice(input.selectionEnd??entry.length)
         const next=[...value];next.splice(index,1,...lines);focusRow.current=index+lines.length-1;onChange(next)
-      }}/>
+      }}/>}
       <div className="entry-row-actions">
         {reorder&&<><ActionButton type="button" className="a-secondary" aria-label={`上移第 ${index+1} ${unit}`} title="上移" disabled={disabled||index===0} onClick={()=>move(index,-1)}><ArrowUp size={15}/></ActionButton>
         <ActionButton type="button" className="a-secondary" aria-label={`下移第 ${index+1} ${unit}`} title="下移" disabled={disabled||index===value.length-1} onClick={()=>move(index,1)}><ArrowDown size={15}/></ActionButton></>}

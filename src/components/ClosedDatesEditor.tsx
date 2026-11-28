@@ -1,4 +1,5 @@
 import EntryListEditor,{uniqueEntries} from './EntryListEditor'
+import {ScheduleDatePicker,scheduleDateValue} from './SchedulePickers'
 
 export const closedDates=uniqueEntries
 export function invalidClosedDate(values:string[]){
@@ -10,5 +11,5 @@ export function invalidClosedDate(values:string[]){
 }
 
 export default function ClosedDatesEditor(props:{value:string[];onChange:(value:string[])=>void;disabled?:boolean}){
-  return <EntryListEditor {...props} className="closed-dates-editor" label="休店日期" unit="个日期" addLabel="添加日期" batchLabel="休店日期（每行一个，或用逗号分隔）" type="date" reorder={false} separator={/\r\n|[\r\n,，]/} hint="点击 ＋ 添加、− 删除，可逐个选择日期，也可粘贴多条。保存预约规则后生效，空行和重复日期会在保存时移除。"/>
+  return <EntryListEditor {...props} className="closed-dates-editor" label="休店日期" unit="个日期" addLabel="添加日期" batchLabel="休店日期（每行一个，或用逗号分隔）" type="date" reorder={false} separator={/\r\n|[\r\n,，]/} renderInput={(value,index,onChange)=><div className="closed-date-picker"><ScheduleDatePicker value={value} onChange={onChange} label={`休店日期第 ${index+1} 个日期`} disabled={props.disabled}/>{value&&!scheduleDateValue(value)&&<small role="alert">{value} 无效，请重新选择日期</small>}</div>} hint="每个日期表示整日休店；可选择多个日期，点击 − 删除，保存预约规则后生效。当天如已有临时安排，请先移除，避免重复设置。"/>
 }
