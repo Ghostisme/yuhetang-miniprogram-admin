@@ -32,7 +32,8 @@
     "verify:actions": "node tools/verify-admin-actions.mjs",
     "verify:appointment-layout": "node tools/verify-appointment-layout.mjs",
     "package:release": "python tools/package-release.py",
-    "verify:asset-images": "node tools/verify-asset-images.mjs"
+    "verify:asset-images": "node tools/verify-asset-images.mjs",
+    "verify:member-matching": "node tools/verify-member-matching.mjs"
   },
   "dependencies": {
     "antd": "6.7.0",
