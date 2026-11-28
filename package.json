@@ -20,6 +20,7 @@
     "verify:notifications": "node tools/verify-notifications.mjs",
     "verify:message-center": "node tools/verify-message-center.mjs",
     "verify:notification-scroll": "node tools/verify-notification-scroll.mjs",
+    "verify:consumption-scroll": "node tools/verify-consumption-scroll.mjs",
     "verify:wechat-menu": "node tools/verify-wechat-menu.mjs",
     "verify:service-auto-replies": "node tools/verify-service-auto-replies.mjs",
     "verify:list-editors": "node tools/verify-list-editors.mjs",

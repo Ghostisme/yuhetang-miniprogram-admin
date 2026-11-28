@@ -24,7 +24,7 @@ async function fixture(readonly=false,empty=false,{branch=false}={}){
       if(path==='/api/admin/stores')return json(readonly||branch?stores.slice(0,1):stores)
       if(path==='/api/site')return json({brandName:'裕和堂',brandEnglish:'YU Health',hero:{},stores,services:[],products:[],galleryGroups:[],contact:{}})
       if(path==='/api/admin/customers')return json({items:[{id:'customer-1',name:'消费测试会员',phone:'139****6011',memberVerified:true,memberGrade:'金卡',storeId:branch?'yuyao':'shanghai',sources:['MINIPROGRAM'],registrationOnly:false}],total:1})
-      if(path==='/api/admin/customers/customer-1/consumption-records'&&method==='GET')return json({items:state.items,total:state.items.length,pageSize:20,historyComplete:false,stores})
+      if(path==='/api/admin/customers/customer-1/consumption-records'&&method==='GET')return json({dataSource:'LOCAL',localMaintenanceEnabled:true,items:state.items,total:state.items.length,pageSize:20,historyComplete:false,stores})
       if(path==='/api/admin/customers/customer-1/consumption-records'&&method==='POST'){
         assert(!readonly);const body=req.postDataJSON();if(branch)assert.equal(body.storeId,'shanghai');state.historyPosts.push(body)
         if(!state.keys.has(body.requestKey)){
@@ -36,7 +36,7 @@ async function fixture(readonly=false,empty=false,{branch=false}={}){
       if(path==='/api/admin/consumption-records/legacy-new/void'&&method==='POST'){
         assert(!readonly);state.voidPosts.push(req.postDataJSON());state.items.find(item=>item.id==='legacy-new').status='VOIDED';return json({saved:true})
       }
-      if(path==='/api/admin/customers/customer-1/wallets')return json({accounts:[account()],lookupStatus:'AVAILABLE',memberVerified:true,balanceKnown:true,totalFen:state.balance})
+      if(path==='/api/admin/customers/customer-1/wallets')return json({dataSource:'LOCAL',localMaintenanceEnabled:true,accounts:[account()],lookupStatus:'AVAILABLE',memberVerified:true,balanceKnown:true,totalFen:state.balance})
       if(path==='/api/admin/wallets/wallet-a/entries'&&method==='GET')return json({items:state.ledger,total:state.ledger.length})
       if(path==='/api/admin/wallets/wallet-a/entries'&&method==='POST'){
         assert(!readonly);const body=req.postDataJSON();state.walletPosts.push(body);assert.equal(body.kind,'CONSUME');assert.equal(body.version,state.version)
@@ -57,7 +57,12 @@ async function settle(element){await element.evaluate(async node=>{await Promise
 try{
   const {page,context,state,drawer}=await fixture()
   try{
-    await drawer.getByText('中医推拿 60 分钟',{exact:true}).waitFor();assert.match(await drawer.innerText(),/88\.50/);await drawer.getByText('订单 / 凭证：'+live.referenceNo,{exact:true}).waitFor()
+    await drawer.getByText('中医推拿 60 分钟',{exact:true}).waitFor();assert.match(await drawer.innerText(),/88\.50/)
+    await drawer.getByRole('button',{name:'详情',exact:true}).click()
+    const detail=page.getByRole('dialog',{name:'消费记录详情',exact:true})
+    await detail.getByText(live.referenceNo,{exact:true}).waitFor()
+    await detail.getByText(live.publicNote,{exact:true}).waitFor()
+    await detail.getByRole('button',{name:'关闭详情',exact:true}).click()
     checks.push('Customer directory opens a consumption drawer showing store, project, paid amount, original order, source and status')
     for(const width of [1440,1024,390,320]){
       await page.setViewportSize({width,height:950});await settle(drawer)
