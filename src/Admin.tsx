@@ -12,6 +12,7 @@ import Imports from './DataImports'
 import Customers from './Customers'
 import WechatMenu from './WechatMenu'
 import ServiceAutoReplies from './ServiceAutoReplies'
+import AssetLibrary from './AssetLibrary'
 import {DianpingIntegration,DianpingOrders} from './Dianping'
 import {useAdminNotifications} from './use-admin-notifications'
 import InboxPopover from './InboxPopover'
@@ -20,6 +21,7 @@ import {moduleAllowed,togglePermission,type Permission} from './rbac'
 import {Alert,Drawer,Modal as AntModal,Pagination,Switch,Tag} from 'antd'
 import {ActionButton,TextInput,SelectInput,TextArea,DisabledFieldset} from './components/AdminControls'
 import ImageListEditor,{imagePaths} from './components/ImageListEditor'
+import ImageField,{AssetUploadProvider,useAssetUploads} from './components/AssetImages'
 import StepListEditor,{serviceSteps} from './components/StepListEditor'
 import {useCompactLayout} from './use-compact-layout'
 import ClosedDatesEditor,{closedDates,invalidClosedDate} from './components/ClosedDatesEditor'
@@ -43,7 +45,8 @@ function StoreSelect({ctx,value,onChange,all=false}:{ctx:Ctx;value:string;onChan
 
 const adminMenus=[['dashboard','工作台','dashboard:read',LayoutDashboard],['appointments','预约管理','appointments:read',CalendarDays],['customers','客户档案','customers:read',Users],['therapists','调理师管理','therapists:read',UserRound],['chats','客户沟通','chat:read',MessageCircle],['stores','门店与时段','stores:write',MapPin],['content','品牌与内容','content:read',Palette],['assets','图片素材','assets:read',Image],['wechat-menu','服务号菜单','wechat-menu:read',MessageCircle],['service-replies','服务号自动回复','service-replies:read',MessageCircle],['users','用户管理','users:read',Users],['roles','角色与权限','roles:read',ShieldCheck],['notifications','消息中心','notifications:read',Bell],['imports','资料导入','imports:write',Download],['audit','操作日志','audit:read',SlidersHorizontal],['integrations','扩展与配置','integrations:read',Settings]] as const
 
-export default function Admin(){
+export default function Admin(){return <AssetUploadProvider><AdminApp/></AssetUploadProvider>}
+function AdminApp(){
   const [me,setMe]=useState<AdminIdentity|null>(null),[stores,setStores]=useState<StoreItem[]>([]),[store,setStore]=useState(''),[tab,setTab]=useState('dashboard'),[error,setError]=useState(''),[toast,setToast]=useState(''),[loading,setLoading]=useState(true),[login,setLogin]=useState({username:'',password:''}),[busy,setBusy]=useState(false),[showInbox,setShowInbox]=useState(false)
   const [runtime,setRuntime]=useState<Row>({}),[chatRevision,setChatRevision]=useState(0),[appointmentFocus,setAppointmentFocus]=useState('')
   const workArea=useRef<HTMLElement>(null)
@@ -84,7 +87,7 @@ export default function Admin(){
   {viewTab==='users'&&<UsersEditor ctx={ctx}/>}
   {viewTab==='roles'&&<RolesEditor ctx={ctx}/>}
   {viewTab==='notifications'&&<Notifications key={me.id} ctx={ctx}/>}
-  {viewTab==='assets'&&<Assets ctx={ctx}/>}
+  {viewTab==='assets'&&<AssetLibrary ctx={ctx}/>}
   {viewTab==='wechat-menu'&&<WechatMenu ctx={ctx}/>}
   {viewTab==='service-replies'&&<ServiceAutoReplies key={me.id} ctx={ctx}/>}
   {viewTab==='imports'&&<Imports ctx={ctx}/>}
@@ -130,6 +133,7 @@ function ManualBooking({ctx,onClose,onSaved}:{ctx:Ctx;onClose:()=>void;onSaved:(
 }
 
 function Therapists({ctx}:{ctx:Ctx}){
+  const {uploading}=useAssetUploads()
   const store=ctx.me.hq?ctx.store:ctx.me.storeId
   const [rows,setRows]=useState<Therapist[]>([]),[serviceOptions,setServiceOptions]=useState<ServiceItem[]>([]),[servicesLoading,setServicesLoading]=useState(false),[edit,setEdit]=useState<Row|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true)
   const [deleteTarget,setDeleteTarget]=useState<Therapist|null>(null),[deleteError,setDeleteError]=useState(''),[deleting,setDeleting]=useState(false)
@@ -148,7 +152,7 @@ function Therapists({ctx}:{ctx:Ctx}){
   useEffect(()=>{setRows([]);setEdit(null);setDeleteTarget(null);setDeleteError('');setError('');void refresh();return()=>{requestVersion.current++}},[store])
   useEffect(()=>{let current=true;setServiceOptions([]);setServicesLoading(!!edit?.storeId);if(edit?.storeId)api<ServiceItem[]>(`/api/stores/${edit.storeId}/services`).then(r=>current&&setServiceOptions(r)).catch(e=>current&&setError(friendlyError(e))).finally(()=>current&&setServicesLoading(false));return()=>{current=false}},[edit?.storeId])
   async function save(e:React.FormEvent){
-    e.preventDefault();if(!edit||busy||servicesLoading)return;setBusy(true)
+    e.preventDefault();if(!edit||busy||servicesLoading||uploading)return;setBusy(true)
     try{
       const transferred=!!edit.id&&edit.originalStoreId!==edit.storeId,targetName=ctx.stores.find(s=>s.id===edit.storeId)?.name||edit.storeId
       await post('/api/admin/therapists',edit);setEdit(null);await refresh()
@@ -188,12 +192,12 @@ function Therapists({ctx}:{ctx:Ctx}){
       <Field label="姓名"><TextInput required maxLength={60} value={edit.name} onChange={e=>setEdit({...edit,name:e.target.value,sample:false})}/></Field>
       <Field label="等级 / 头衔"><TextInput value={edit.grade} onChange={e=>setEdit({...edit,grade:e.target.value})}/></Field>
       <Field label="擅长介绍"><TextArea value={edit.specialty} onChange={e=>setEdit({...edit,specialty:e.target.value})}/></Field>
-      <Field label="照片路径（素材库）"><TextInput value={edit.image||''} onChange={e=>setEdit({...edit,image:e.target.value})}/></Field>
+      <ImageField key={`${edit.id}:${edit.storeId}`} label="调理师照片" value={edit.image||''} storeId={edit.storeId} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={busy} onChange={image=>setEdit(current=>current?{...current,image}:current)}/>
       {servicesLoading&&<p className="field-note">正在加载本店项目…</p>}<div className="checkbox-grid">{serviceOptions.map(s=><Toggle key={s.id} label={s.name} value={edit.serviceIds?.includes(s.id)} onChange={v=>setEdit({...edit,serviceIds:v?[...edit.serviceIds,s.id]:edit.serviceIds.filter((id:string)=>id!==s.id)})}/>)}</div>{edit.serviceIds?.filter((id:string)=>!serviceOptions.some(s=>s.id===id)).map((id:string)=><Toggle key={id} label={`已下架项目（${id}）`} value onChange={()=>setEdit({...edit,serviceIds:edit.serviceIds.filter((v:string)=>v!==id)})}/>)}
       <Toggle label="账号资料启用" value={edit.enabled} onChange={v=>setEdit({...edit,enabled:v})}/>
       <Toggle label="在小程序展示，允许客户表达意向" value={edit.showOnClient} onChange={v=>setEdit({...edit,showOnClient:v})}/>
       <Toggle label="当前休息，暂不接受客户意向" value={edit.resting} onChange={v=>setEdit({...edit,resting:v})}/>
-      <ErrorLine error={error}/><ActionButton className="a-primary" disabled={busy||servicesLoading}>{busy?'保存中…':'保存资料'}</ActionButton>
+      {uploading&&<p className="field-note">图片正在上传，请完成后保存资料。</p>}<ErrorLine error={error}/><ActionButton className="a-primary" disabled={busy||servicesLoading||uploading}>{busy?'保存中…':'保存资料'}</ActionButton>
     </form></Modal>}
   </section>
 }
@@ -204,10 +208,11 @@ function StoreSettings({ctx}:{ctx:Ctx}){
   return <>{ctx.me.hq&&<div className="store-detail-navigation"><ActionButton className="a-secondary" onClick={()=>ctx.setStore('')}><ChevronLeft size={15}/>返回全部门店</ActionButton><span>当前管理：{ctx.stores.find(s=>s.id===sid)?.name}</span></div>}<StoreSettingsDetail key={sid} ctx={ctx} sid={sid}/></>
 }
 function StoreSettingsDetail({ctx,sid}:{ctx:Ctx;sid:string}){
+  const {uploading}=useAssetUploads()
   const [store,setStore]=useState<Row|null>(null),[rules,setRules]=useState<Rules|null>(null),[error,setError]=useState(''),[override,setOverride]=useState({date:dateInput(1),time:'*',capacity:4,closed:false}),[overrides,setOverrides]=useState<Row[]>([])
   const [section,setSection]=useState('profile')
   useEffect(()=>{let current=true;api<StoreItem[]>('/api/admin/stores').then(rows=>current&&setStore(rows.find(s=>s.id===sid)||null)).catch(e=>current&&setError(e.message));if(ctx.can('rules:write')){api<Rules>(`/api/admin/stores/${sid}/rules`).then(r=>current&&setRules(r)).catch(e=>current&&setError(e.message));api<Row[]>(`/api/admin/stores/${sid}/slots`).then(r=>current&&setOverrides(r)).catch(e=>current&&setError(e.message))}return()=>{current=false}},[sid])
-  async function save(type:string){try{if(type==='profile'&&ctx.can('stores:write')){setStore(await post(`/api/admin/stores/${sid}`,{...store,gallery:imagePaths(store?.gallery||[])}));await ctx.refreshStores()}if(type==='rules'&&rules&&ctx.can('rules:write')){const invalid=invalidClosedDate(rules.closedDates);if(invalid)throw new Error(`休店日期 ${invalid} 无效，请使用 YYYY-MM-DD 格式的真实日期。`);setRules(await post(`/api/admin/stores/${sid}/rules`,{...rules,closedDates:closedDates(rules.closedDates)}))}if(type==='slot'){await post(`/api/admin/stores/${sid}/slots`,override);setOverrides(await api(`/api/admin/stores/${sid}/slots`))}ctx.notify('门店配置已保存。');setError('')}catch(e){setError(friendlyError(e))}}
+  async function save(type:string){if(type==='profile'&&uploading)return;try{if(type==='profile'&&ctx.can('stores:write')){setStore(await post(`/api/admin/stores/${sid}`,{...store,gallery:imagePaths(store?.gallery||[])}));await ctx.refreshStores()}if(type==='rules'&&rules&&ctx.can('rules:write')){const invalid=invalidClosedDate(rules.closedDates);if(invalid)throw new Error(`休店日期 ${invalid} 无效，请使用 YYYY-MM-DD 格式的真实日期。`);setRules(await post(`/api/admin/stores/${sid}/rules`,{...rules,closedDates:closedDates(rules.closedDates)}))}if(type==='slot'){await post(`/api/admin/stores/${sid}/slots`,override);setOverrides(await api(`/api/admin/stores/${sid}/slots`))}ctx.notify('门店配置已保存。');setError('')}catch(e){setError(friendlyError(e))}}
   if(!store)return <Empty text="正在读取门店配置…"/>
   return <>
     <ErrorLine error={error}/>
@@ -216,7 +221,7 @@ function StoreSettingsDetail({ctx,sid}:{ctx:Ctx;sid:string}){
     </div>
     <section className="ops-card settings-panel" data-section={section}>
       {section==='profile'&&<>
-        <div className="card-heading"><div><h3>门店公开信息</h3><p>调整后同步到客户门店展示页。</p></div>{ctx.can('stores:write')&&<ActionButton className="a-primary" onClick={()=>void save('profile')}>保存门店资料</ActionButton>}</div>
+        <div className="card-heading"><div><h3>门店公开信息</h3><p>调整后同步到客户门店展示页。</p></div>{ctx.can('stores:write')&&<ActionButton className="a-primary" disabled={uploading} onClick={()=>void save('profile')}>保存门店资料</ActionButton>}</div>
         <DisabledFieldset disabled={!ctx.can('stores:write')} className="settings-profile">
           <aside className="settings-profile-media">
             <img className="settings-store-cover" src={store.image} alt={store.name}/>
@@ -224,11 +229,13 @@ function StoreSettingsDetail({ctx,sid}:{ctx:Ctx;sid:string}){
             <StoreProjects store={store} setStore={setStore}/>
           </aside>
           <div className="settings-profile-fields">
-            {[['name','门店名称'],['district','区域'],['address','门店地址'],['phone','门店联系电话'],['hours','展示营业时间'],['image','门店封面路径']].map(([key,label])=><Field key={key} label={label}><TextInput value={store[key]||''} onChange={e=>setStore({...store,[key]:e.target.value})}/></Field>)}
+            {[['name','门店名称'],['district','区域'],['address','门店地址'],['phone','门店联系电话'],['hours','展示营业时间']].map(([key,label])=><Field key={key} label={label}><TextInput value={store[key]||''} onChange={e=>setStore({...store,[key]:e.target.value})}/></Field>)}
+            <ImageField label="门店封面" value={store.image||''} storeId={sid} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={!ctx.can('stores:write')} onChange={image=>setStore(current=>current?{...current,image}:current)}/>
+            {uploading&&<p className="field-note field-wide">图片正在上传，请完成后保存门店资料。</p>}
             <Field label="门店介绍" wide><AutoTextarea value={store.description||''} onChange={e=>setStore({...store,description:e.target.value})}/></Field>
             <Field label="纬度（地图导航）"><TextInput type="number" step="any" value={store.latitude||''} onChange={e=>setStore({...store,latitude:Number(e.target.value)})}/></Field>
             <Field label="经度"><TextInput type="number" step="any" value={store.longitude||''} onChange={e=>setStore({...store,longitude:Number(e.target.value)})}/></Field>
-            <ImageListEditor label="门店相册路径（一行一张）" value={store.gallery||[]} onChange={gallery=>setStore({...store,gallery})} canBrowse={ctx.can('assets:read')} disabled={!ctx.can('stores:write')}/>
+            <ImageListEditor label="门店相册" value={store.gallery||[]} onChange={gallery=>setStore(current=>current?{...current,gallery}:current)} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} storeId={sid} disabled={!ctx.can('stores:write')}/>
           </div>
         </DisabledFieldset>
       </>}
@@ -267,6 +274,7 @@ function ContentEditor({ctx}:{ctx:Ctx}){
 }
 
 function ContentDetailEditor({ctx}:{ctx:Ctx}){
+  const {uploading}=useAssetUploads()
   const storeId=ctx.me.hq?ctx.store:ctx.me.storeId,scoped=!!storeId
   const canBrand=ctx.can('content:read'),canServices=scoped&&ctx.can('services:read'),needsStore=!scoped&&!canBrand
   const contentTabs=[['home','首页与品牌'],['services','养护项目'],['products','品牌产品'],['gallery','空间相册']].filter(([id])=>id==='services'?(scoped?canServices:canBrand):canBrand)
@@ -293,7 +301,7 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
   const patch=(p:Partial<Site>)=>setSite(s=>s?{...s,...p}:s)
   const editable=scoped?tab==='services'&&ctx.can('services:write'):ctx.can('content:write')
   async function save(publish:boolean){
-    if(!site||saving.current)return
+    if(!site||saving.current||uploading)return
     if(scoped&&!ctx.can('services:write')||!scoped&&!ctx.can(publish?'content:publish':'content:write'))return
     saving.current=true;setBusy(true)
     try{
@@ -326,7 +334,7 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
   return <>
     <div className="content-toolbar">
       <div className="segmented">{contentTabs.map(([id,label])=><ActionButton key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</ActionButton>)}</div>
-      <div className="button-row">{scoped?<>{tab==='services'&&ctx.can('services:write')&&<ActionButton className="a-primary" disabled={busy} onClick={()=>void save(true)}>{busy?'正在保存…':'保存到小程序'}</ActionButton>}</>:<><span>内容版本 v{site.version}</span>{ctx.can('content:write')&&<ActionButton className="a-secondary" disabled={busy} onClick={()=>void save(false)}>保存草稿</ActionButton>}{ctx.can('content:publish')&&<ActionButton className="a-primary" disabled={busy} onClick={()=>window.confirm('发布后将更新客户小程序展示内容，确认发布？')&&void save(true)}>发布到小程序</ActionButton>}</>}</div>
+      <div className="button-row">{scoped?<>{tab==='services'&&ctx.can('services:write')&&<ActionButton className="a-primary" disabled={busy||uploading} onClick={()=>void save(true)}>{busy?'正在保存…':'保存到小程序'}</ActionButton>}</>:<><span>内容版本 v{site.version}</span>{ctx.can('content:write')&&<ActionButton className="a-secondary" disabled={busy||uploading} onClick={()=>void save(false)}>保存草稿</ActionButton>}{ctx.can('content:publish')&&<ActionButton className="a-primary" disabled={busy||uploading} onClick={()=>window.confirm('发布后将更新客户小程序展示内容，确认发布？')&&void save(true)}>发布到小程序</ActionButton>}</>}</div>
     </div>
     <ErrorLine error={error}/>
     {!scoped&&!ctx.can('content:write')&&<p className="field-note">{ctx.can('content:publish')?'当前岗位可审核并发布总部已保存的草稿；编辑草稿需要另行授权。':'当前岗位仅可预览品牌内容，编辑和发布需要总部授权。'}</p>}
@@ -341,7 +349,7 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
         <DisabledFieldset disabled={busy||!editable}>
           {tab==='home'&&<>
             {homeSection==='brand'&&<><h3>品牌信息</h3><div className="form-columns"><Field label="品牌名称"><TextInput value={site.brandName} onChange={e=>patch({brandName:e.target.value})}/></Field><Field label="英文名称"><TextInput value={site.brandEnglish} onChange={e=>patch({brandEnglish:e.target.value})}/></Field></div><Field label="品牌短句"><TextInput value={site.tagline} onChange={e=>patch({tagline:e.target.value})}/></Field><Field label="品牌故事"><AutoTextarea rows={5} value={site.brandStory} onChange={e=>patch({brandStory:e.target.value})}/></Field><h3>预设风格</h3><div className="theme-choices">{[['sage','浅灰绿'],['sand','暖米白'],['ink','水墨灰']].map(([id,label])=><ActionButton layout="card" type="button" key={id} className={`swatch ${id} ${site.theme===id?'active':''}`} onClick={()=>patch({theme:id as Site['theme']})}><i/>{label}{site.theme===id&&<Check size={14}/>}</ActionButton>)}</div></>}
-            {homeSection==='cover'&&<><h3>首页封面</h3><div className="content-cover-fields">{[['eyebrow','封面英文短句'],['title','封面标题（可换行）'],['subtitle','封面副标题'],['image','封面图片路径'],['button','预约按钮文字']].map(([key,label])=><Field key={key} label={label} wide={key==='title'||key==='image'}><AutoTextarea rows={key==='title'?2:1} value={(site.hero as unknown as Row)[key]} onChange={e=>patch({hero:{...site.hero,[key]:e.target.value}})}/></Field>)}</div></>}
+            {homeSection==='cover'&&<><h3>首页封面</h3><div className="content-cover-fields">{[['eyebrow','封面英文短句'],['title','封面标题（可换行）'],['subtitle','封面副标题'],['button','预约按钮文字']].map(([key,label])=><Field key={key} label={label} wide={key==='title'}><AutoTextarea rows={key==='title'?2:1} value={(site.hero as unknown as Row)[key]} onChange={e=>patch({hero:{...site.hero,[key]:e.target.value}})}/></Field>)}<ImageField label="首页封面图片" value={site.hero.image} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={busy||!editable} onChange={image=>setSite(current=>current?{...current,hero:{...current.hero,image}}:current)}/></div></>}
             {homeSection==='sections'&&<><h3>首页区块开关与排序</h3>{site.sections.map((s,i)=><div className="section-order" key={s.id}><Toggle label={s.name} value={s.enabled} onChange={v=>patch({sections:site.sections.map(x=>x.id===s.id?{...x,enabled:v}:x)})}/><ActionButton className="a-link" disabled={!i} onClick={()=>{const sections=[...site.sections];[sections[i-1],sections[i]]=[sections[i],sections[i-1]];patch({sections})}}>上移</ActionButton></div>)}</>}
             {homeSection==='contact'&&<><h3>客服联系信息</h3>{[['phone','品牌联系电话'],['wechat','展示微信号'],['message','咨询温馨说明']].map(([key,label])=><Field key={key} label={label}><TextInput value={(site.contact as unknown as Row)[key]} onChange={e=>patch({contact:{...site.contact,[key]:e.target.value}})}/></Field>)}<div className="admin-note">客户可使用在线客服与后台沟通，也可在小程序内进入微信原生客服；原生消息需配置微信消息推送和客服接口。</div></>}
           </>}
@@ -353,13 +361,15 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
             }}><Plus size={14}/>新增</ActionButton></div>
             <div className="catalog-editors">{(site[catalogTab] as unknown as Row[]).map((item,i)=>i===selectedIndex&&<div className="catalog-editor" key={item.id}>
               <div className="catalog-editor-header"><img src={item.image} alt={item.name}/><div><strong>{item.name}</strong><small>编号 {item.id}</small></div><Toggle label="上架" disabled={scoped&&item.brandEnabled===false} value={item.enabled} onChange={v=>patch({[catalogTab]:(site[catalogTab] as unknown as Row[]).map((x,n)=>n===i?{...x,enabled:v}:x)})}/></div>
-              {['name','subtitle','category','duration','english','tag','image','description'].filter(key=>catalogTab==='services'||!['duration','english','tag'].includes(key)).map(key=><Field key={key} wide={key==='image'||key==='description'} label={({name:'名称',subtitle:'简短说明',category:'分类',image:'素材图片路径',description:'详细介绍',duration:'参考时长',english:'英文标题',tag:'标签'} as Row)[key]}>{key==='description'?<AutoTextarea value={item[key]||''} onChange={e=>patch({[catalogTab]:(site[catalogTab] as unknown as Row[]).map((x,n)=>n===i?{...x,[key]:e.target.value}:x)})}/>:<TextInput value={item[key]||''} onChange={e=>patch({[catalogTab]:(site[catalogTab] as unknown as Row[]).map((x,n)=>n===i?{...x,[key]:e.target.value}:x)})}/>}</Field>)}
+              {['name','subtitle','category','duration','english','tag','description'].filter(key=>catalogTab==='services'||!['duration','english','tag'].includes(key)).map(key=><Field key={key} wide={key==='description'} label={({name:'名称',subtitle:'简短说明',category:'分类',description:'详细介绍',duration:'参考时长',english:'英文标题',tag:'标签'} as Row)[key]}>{key==='description'?<AutoTextarea value={item[key]||''} onChange={e=>patch({[catalogTab]:(site[catalogTab] as unknown as Row[]).map((x,n)=>n===i?{...x,[key]:e.target.value}:x)})}/>:<TextInput value={item[key]||''} onChange={e=>patch({[catalogTab]:(site[catalogTab] as unknown as Row[]).map((x,n)=>n===i?{...x,[key]:e.target.value}:x)})}/>}</Field>)}
+              <ImageField label={catalogTab==='services'?'养护项目图片':'品牌产品图片'} value={item.image||''} storeId={catalogTab==='services'?storeId:''} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={busy||!editable} onChange={image=>setSite(current=>current?{...current,[catalogTab]:(current[catalogTab] as unknown as Row[]).map(x=>x.id===item.id?{...x,image}:x)} as Site:current)}/>
+              {uploading&&<p className="field-note field-wide">图片正在上传，请完成后保存。</p>}
               {catalogTab==='services'&&<StepListEditor value={item.steps||[]} disabled={busy||!editable} onChange={steps=>patch({services:site.services.map((s,n)=>n===i?{...s,steps}:s)})}/>}
             </div>)}</div>
           </>}
           {tab==='gallery'&&<>
             <div className="card-heading"><h3>空间相册</h3><ActionButton className="a-secondary" onClick={()=>{selectItem(site.galleryGroups.length);patch({galleryGroups:[...site.galleryGroups,{id:newId(),name:'新空间',images:[]}]})}}>新增相册</ActionButton></div>
-            {site.galleryGroups.map((g,i)=>i===selectedIndex&&<div className="gallery-editor" key={g.id}><Field label="相册名称"><TextInput value={g.name} onChange={e=>patch({galleryGroups:site.galleryGroups.map((x,n)=>n===i?{...x,name:e.target.value}:x)})}/></Field><ImageListEditor label="图片路径（一行一张）" value={g.images} onChange={images=>patch({galleryGroups:site.galleryGroups.map((x,n)=>n===i?{...x,images}:x)})} canBrowse={ctx.can('assets:read')} disabled={!editable}/></div>)}
+            {site.galleryGroups.map((g,i)=>i===selectedIndex&&<div className="gallery-editor" key={g.id}><Field label="相册名称"><TextInput value={g.name} onChange={e=>patch({galleryGroups:site.galleryGroups.map((x,n)=>n===i?{...x,name:e.target.value}:x)})}/></Field><ImageListEditor label="空间相册图片" value={g.images} onChange={images=>setSite(current=>current?{...current,galleryGroups:current.galleryGroups.map(x=>x.id===g.id?{...x,images}:x)}:current)} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={busy||!editable}/></div>)}
           </>}
         </DisabledFieldset>
       </section>
@@ -403,8 +413,6 @@ function RolesEditor({ctx}:{ctx:Ctx}){
 }
 
 async function download(path:string,filename:string){const r=await fetch(path,{headers:{Authorization:`Bearer ${sessionStorage.getItem('yht-admin-token')||''}`}});if(!r.ok)throw new Error((await r.json()).message||'下载失败');const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
-function Assets({ctx}:{ctx:Ctx}){const [rows,setRows]=useState<Row[]>([]),[error,setError]=useState('');async function refresh(){try{setRows(await api('/api/admin/assets'))}catch(e){setError(friendlyError(e))}}useEffect(()=>{void refresh()},[]);return <section className="ops-card"><div className="card-heading"><div><h3>品牌与门店图片素材</h3><p>选择图片路径，复制到内容或门店配置。上传支持 JPG / PNG / WebP，单张不超过 5MB。</p></div>{ctx.can('assets:write')&&<label className="a-primary upload-label"><Plus size={14}/>上传图片<TextInput type="file" accept="image/jpeg,image/png,image/webp" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;const form=new FormData();form.append('file',file);if(ctx.store)form.append('storeId',ctx.store);try{await api('/api/admin/assets',{method:'POST',body:form});await refresh();ctx.notify('图片已上传。')}catch(e){setError(friendlyError(e))}e.target.value=''}}/></label>}</div><ErrorLine error={error}/><div className="assets-grid">{rows.map(r=><ActionButton layout="card" key={r.id} onClick={()=>navigator.clipboard.writeText(r.url).then(()=>ctx.notify('图片路径已复制，可粘贴到内容配置。'))}><img src={r.url} alt={r.title} loading="lazy"/><div><strong>{r.title}</strong><small>{r.url}</small><span>复制路径</span></div></ActionButton>)}</div></section>}
-
 function Audit({ctx}:{ctx:Ctx}){const [data,setData]=useState<Page<Row>>({items:[],total:0}),[page,setPage]=useState(1),[error,setError]=useState('');useEffect(()=>{api(`/api/admin/audit?page=${page}`).then(setData).catch(e=>setError(e.message))},[page]);return <section className="ops-card"><div className="card-heading"><div><h3>操作审计记录</h3><p>账号授权、预约处理、完整电话查看、精确查询、导入导出均留痕。</p></div><ShieldCheck size={22}/></div><ErrorLine error={error}/><div className="table-scroll"><ResponsiveTable className="ops-table"><thead><tr><th>操作时间</th><th>操作人</th><th>门店</th><th>动作 / 对象</th><th>说明</th></tr></thead><tbody>{data.items.map(r=><tr key={r.id}><td>{displayTime(r.createdAt)}</td><td>{r.actorName}</td><td>{ctx.stores.find(s=>s.id===r.storeId)?.name||'总部'}</td><td>{r.action}<small>{r.targetId}</small></td><td>{r.detail}</td></tr>)}</tbody></ResponsiveTable></div>{!data.items.length&&<Empty/>}<Pager page={page} total={data.total} size={30} onChange={setPage}/></section>}
 function Integrations({ctx}:{ctx:Ctx}){
   const editable=ctx.me.hq&&ctx.can('integrations:write')

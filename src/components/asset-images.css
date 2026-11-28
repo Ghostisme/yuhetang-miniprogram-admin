@@ -1,0 +1,33 @@
+.image-field{display:flex;flex-direction:column;gap:10px;min-width:0;margin-bottom:12px}
+.image-field-label{font-size:13px;color:#596b50}
+.image-field-body{display:flex;gap:18px;align-items:center;padding:14px;border:1px solid #e3e9db;border-radius:10px;background:#fafcf7;min-width:0}
+.image-field-preview{width:108px;height:108px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#eef3e7;border-radius:8px;overflow:hidden;color:#94a18a}
+.image-field-preview .ant-image{display:block}.image-field-preview img{display:block;width:108px!important;height:108px!important;object-fit:cover}
+.image-field-actions{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px;flex:1}
+.image-field-buttons{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+.asset-field-note{font-size:12px;line-height:1.7;color:#7a8773;margin:0;overflow-wrap:anywhere}
+.image-field-manual{font-size:12px;min-width:0;color:#718065}.image-field-manual summary{cursor:pointer;padding:5px 0}.image-field-manual .ant-input{margin-top:6px;width:100%;min-width:0;font-size:12px}
+.asset-file-input{display:none!important}
+.asset-upload-control{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
+.asset-upload-result{font-size:12px;color:#526f42;line-height:1.6}
+.asset-upload-error{flex-basis:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.asset-picker-toolbar{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+.asset-picker-toolbar>.ant-input{flex:1;min-width:170px;width:auto}
+.asset-picker-toolbar>.asset-upload-control{flex:0 1 48%}
+.asset-picker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-height:52vh;overflow-y:auto;overscroll-behavior:contain;padding:3px 3px 12px;margin-top:14px}
+.asset-picker-item{min-width:0;overflow:hidden;padding:0;border:1px solid #e1e8d9;border-radius:8px;background:#fff;color:#43583e;text-align:left;cursor:pointer}
+.asset-picker-item.selected{border-color:#607c50;background:#f0f5e9;box-shadow:inset 0 0 0 1px #607c50}
+.asset-picker-item:disabled{cursor:default;opacity:.7}.asset-picker-item:focus-visible{outline:2px solid #607c50;outline-offset:1px}
+.asset-picker-item img{width:100%;height:110px;object-fit:cover;display:block}
+.asset-picker-item>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:9px 10px 4px;font-size:12px}
+.asset-picker-item>small{display:flex;align-items:center;justify-content:space-between;margin:0 10px 10px;color:#6f805f;font-size:11px}
+.asset-picker-loading{padding:40px 16px;text-align:center;color:#718065}
+.asset-picker-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:left}
+.asset-picker-footer>span{flex:1;font-size:12px;color:#7a8773}
+.asset-library-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}.asset-library-tools>.ant-input{flex:1;min-width:170px;max-width:380px}
+.asset-library-card{min-width:0;border:1px solid #e3e9db;border-radius:10px;overflow:hidden;background:#fff}
+.asset-library-card .ant-image{display:block;width:100%}.asset-library-card .ant-image img{height:150px;object-fit:cover;width:100%}
+.asset-library-card>div:last-child{padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.asset-library-card strong{font-size:13px;overflow-wrap:anywhere}.asset-library-card small{font-size:12px;color:#7a8773;overflow-wrap:anywhere}
+.asset-upload-notice{margin-bottom:12px}
+@media(max-width:600px){.image-field-body{align-items:flex-start;gap:12px;padding:12px}.image-field-preview,.image-field-preview img{width:76px!important;height:76px!important}.image-field-actions .ant-btn{font-size:12px}.image-field-buttons{gap:6px}.asset-picker-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.asset-picker-footer>span{flex-basis:100%}.asset-picker-toolbar>.asset-upload-control{flex-basis:100%}.asset-picker-modal .ant-modal-body{max-height:65vh;overflow:auto}.asset-picker-item img{height:95px}.asset-upload-control .ant-btn{max-width:100%;white-space:normal;height:auto;min-height:32px}}
