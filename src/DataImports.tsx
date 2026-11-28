@@ -66,6 +66,8 @@ export default function DataImports({ctx}:{ctx:Ctx}){
       {branch&&preview.committed&&<p className="field-note">已保存到门店，无需发布总部草稿。可到“品牌与内容”切换对应门店核对；前台重新进入页面后读取最新资料。</p>}
       {preview.batchId&&<p className="field-note">导入批次：{preview.batchId}</p>}
       {preview.errors?.map((message:string,i:number)=><p className="admin-error" key={i}>{message}</p>)}
+      {preview.reviewCount>0&&<div className="admin-note" role="status">有 {preview.reviewCount} 条历史号码需人工核实：保留原始号码，不自动绑定微信、不合并余额。导入后请在客户档案中使用“会员匹配与关联”。</div>}
+      {preview.warnings?.map((message:string,i:number)=><p className="field-note" key={'warning-'+i}>{message}</p>)}
       {preview.rows?.length>0&&<div className="table-scroll"><ResponsiveTable className="ops-table"><thead><tr>{Object.keys(preview.rows[0]).map(key=><th key={key}>{key}</th>)}</tr></thead><tbody>{preview.rows.map((row:Row,i:number)=><tr key={i}>{Object.values(row).map((value,n)=><td key={n}>{String(value)}</td>)}</tr>)}</tbody></ResponsiveTable></div>}
       {branch&&preview.operations>50&&<p className="field-note">仅展示前50项；确认导入会处理全部 {preview.operations} 项。</p>}
       {preview.valid&&!preview.committed&&<ActionButton className="a-primary" disabled={busy} onClick={()=>window.confirm(branch?`确认将文件导入 ${preview.storeCount} 家门店？新增 ${preview.created} 项、更新 ${preview.updated} 项、跳过 ${preview.skipped} 项。已有价格与其他未列入表格的资料保留。`:`确认导入这份${kinds[kind]}文件？系统会重新校验整份文件后写入。`)&&void upload(true)}>确认执行导入</ActionButton>}
