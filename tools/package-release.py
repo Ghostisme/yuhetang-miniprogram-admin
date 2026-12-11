@@ -2,6 +2,7 @@
 import argparse
 import datetime as dt
 import hashlib
+import json
 from pathlib import Path
 import re
 import stat
@@ -21,12 +22,15 @@ def main():
         if not path.is_file():
             continue
         name = path.relative_to(dist).as_posix()
-        assert name in ("index.html", "favicon.svg") or name.startswith(("assets/", "media/")), name
+        assert name in ("index.html", "favicon.svg", "admin-version.json") or name.startswith(("assets/", "media/")), name
         assert not path.is_symlink() and not name.endswith((".map", ".env", ".key", ".pem")), name
         payload[name] = path.read_bytes()
     assert "index.html" in payload and any(n.startswith("assets/") for n in payload), "Run npm run build first"
     for asset in re.findall(r'(?:src|href)="(/assets/[^"?]+)', payload["index.html"].decode()):
         assert asset.lstrip("/") in payload, asset
+    if 'admin-version.json' in payload:
+        release = json.loads(payload['admin-version.json'])
+        assert f'content="{release["version"]}"'.encode() in payload['index.html'], 'Release manifest differs from entry'
     payload["SHA256SUMS"] = "".join(hashlib.sha256(data).hexdigest() + "  " + name + "\n"
                                     for name, data in sorted(payload.items())).encode("ascii")
     releases = ROOT / "releases"

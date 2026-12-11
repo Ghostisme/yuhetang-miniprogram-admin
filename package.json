@@ -31,6 +31,7 @@
     "verify:dianping": "node tools/verify-dianping.mjs",
     "verify:viewport": "node tools/verify-admin-viewport.mjs",
     "verify:appearance": "node tools/verify-admin-appearance.mjs",
+    "verify:admin-cache": "node tools/verify-admin-cache.mjs",
     "verify:responsive": "node tools/verify-admin-responsive.mjs",
     "verify:actions": "node tools/verify-admin-actions.mjs",
     "verify:appointment-layout": "node tools/verify-appointment-layout.mjs",

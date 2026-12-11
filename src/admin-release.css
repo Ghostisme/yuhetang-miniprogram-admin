@@ -1,0 +1,6 @@
+.admin-release-notice{position:fixed;right:24px;bottom:24px;z-index:1100;display:flex;align-items:center;gap:16px;width:440px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;border:1px solid #b8c9b4;border-radius:12px;background:#fff;color:#33483b;box-shadow:0 6px 28px #1c352226}
+.admin-release-notice>div{min-width:0;flex:1}
+.admin-release-notice strong{display:block;font-size:15px;line-height:1.5}
+.admin-release-notice p{margin:6px 0 0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.admin-release-notice .ant-btn{flex:none}
+@media(max-width:575px){.admin-release-notice{right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;left:16px;align-items:stretch;flex-direction:column;gap:12px}.admin-release-notice .ant-btn{align-self:flex-end}}

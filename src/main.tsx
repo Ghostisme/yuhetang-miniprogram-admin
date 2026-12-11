@@ -5,6 +5,7 @@ import {App,ConfigProvider} from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import Admin from './Admin'
 import AdminMotionProvider from './AdminMotionProvider'
+import AdminReleaseNotice from './AdminReleaseNotice'
 import {adminTheme} from './admin-theme'
 import './brand.css'
 import './app.css'
@@ -13,4 +14,4 @@ import './antd-admin.css'
 import './admin-responsive.css'
 import './chat-reply.css'
 
-createRoot(document.getElementById('root')!).render(<React.StrictMode><ConfigProvider locale={zhCN} theme={adminTheme}><AdminMotionProvider><App><Admin/></App></AdminMotionProvider></ConfigProvider></React.StrictMode>)
+createRoot(document.getElementById('root')!).render(<React.StrictMode><ConfigProvider locale={zhCN} theme={adminTheme}><AdminMotionProvider><App><Admin/><AdminReleaseNotice/></App></AdminMotionProvider></ConfigProvider></React.StrictMode>)

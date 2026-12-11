@@ -106,7 +106,7 @@ def main():
     payload['docs/图片上传与素材选择.md'] = (ROOT / 'docs/图片上传与素材选择.md').read_bytes()
     payload['docs/酷鼠会员查询与独立记账预留.md'] = (ROOT / 'docs/酷鼠会员查询与独立记账预留.md').read_bytes()
     worker = backend / 'deploy/ku52-sync'
-    for name in ('worker.py', 'configure.py', 'install.sh', 'requirements.txt', 'yuhetang-ku52-sync.service', 'yuhetang-ku52-sync.timer', 'README.md'):
+    for name in ('worker.py', 'session_auth.py', 'authctl.py', 'configure.py', 'install.sh', 'requirements.txt', 'yuhetang-ku52-sync.service', 'yuhetang-ku52-sync.timer', 'README.md'):
         payload['member-sync/' + name] = (worker / name).read_bytes().replace(b'\r\n', b'\n')
     exporter = ROOT.parent / 'ku52-member-exporter'
     for original, name in (('ku52_export.py', 'ku52_export.py'), ('ku52_data.py', 'ku52_data.py'), ('config/member-import.json', 'stores.json')):

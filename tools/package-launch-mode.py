@@ -102,7 +102,7 @@ def main():
     # Require the updater and worker baseline to match the current operational sources.
     for name in ('update.py', 'chat-upload-proxy.py'):
         require(payload[name] == (ROOT / 'deploy/unified' / name).read_bytes().replace(b'\r\n', b'\n'), 'Operational updater changed; review before bundling: ' + name)
-    for name in ('worker.py', 'configure.py', 'install.sh', 'requirements.txt', 'yuhetang-ku52-sync.service', 'yuhetang-ku52-sync.timer', 'README.md'):
+    for name in ('worker.py', 'session_auth.py', 'authctl.py', 'configure.py', 'install.sh', 'requirements.txt', 'yuhetang-ku52-sync.service', 'yuhetang-ku52-sync.timer', 'README.md'):
         require(payload['member-sync/' + name] == (backend / 'deploy/ku52-sync' / name).read_bytes().replace(b'\r\n', b'\n'), 'Member synchronization source changed: ' + name)
     sources = {name: snapshot(repo) for name, repo in (('admin', ROOT), ('java', backend), ('miniprogram', mini))}
     require(java_report['sourceCommit'] == sources['java']['commit'], 'Backend commit changed after packaging')

@@ -22,6 +22,8 @@ REPORTS = {
     'wechat-menu': 'backups/wechat-menu/result.json',
     'asset-images': 'backups/asset-images/result.json',
     'list-editors': 'backups/list-editors/result.json',
+    'member-matching': 'backups/member-matching/result.json',
+    'member-query-speed': 'backups/member-query-speed/result.json',
 }
 
 
@@ -46,7 +48,9 @@ def publisher(release, archive_sha):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release-id', default=dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime('%Y%m%d-%H%M%S'))
-    release = parser.parse_args().release_id
+    parser.add_argument('--release-notes', type=Path, help='UTF-8 notes and acceptance steps appended to the deployment guide')
+    args = parser.parse_args()
+    release = args.release_id
     assert re.fullmatch(r'\d{8}-\d{6}', release), 'Use YYYYMMDD-HHMMSS'
     title = 'yuhetang-admin-ui-' + release
     folder = ROOT / 'releases' / title
@@ -77,7 +81,8 @@ def main():
         'scope': 'Admin frontend only; existing Java, database, uploads and KU52 synchronization unchanged',
         'liveDeploymentVerified': False, 'checks': checked,
     })
-    payload['README.md'] = f'''# 消费记录固定表格更新 {release}
+    notes = args.release_notes.read_text(encoding='utf-8') if args.release_notes else ''
+    payload['README.md'] = f'''# 管理后台前端更新 {release}
 
 只更新管理后台静态页面，包含当前累计前端功能；不更新 Java、不改数据库、不改酷鼠同步任务，不需要重新上传微信小程序。
 保留既有客户、余额、消费、预约和图片上传文件。发布前备份受影响的旧静态文件；先发布资源，最后原子切换 index.html。HTTPS 检查失败自动恢复旧文件；备份会保留。
@@ -95,13 +100,14 @@ sudo python3 -B ./publish.py
 ```
 
 预期最后显示 `SUCCESS: ADMIN RELEASE {release}`，并打印备份路径。
-打开 https://mp-admin.hetuonian.cn/admin，按 Ctrl+F5，进入“客户档案 → 消费记录”。
-标题、筛选、分页固定；表格内滚动、表头固定；“详情”查看完整凭证与备注。
-手机可在表格中横向滑动。手动/自动刷新保留当前阅读位置；筛选/翻页回到列表顶部。
+打开 https://mp-admin.hetuonian.cn/admin，按 Ctrl+F5 后按下方验收步骤核对。
+此包不包含 Java 或数据库迁移，不能替代前一份服务器累计更新包。需要已有兼容的后端接口。
 
 默认现有站点目录 `/opt/1panel/www/sites/mp-admin/index`。脚本会先核对该目录当前首页与本机 HTTPS 一致；不一致时停止，不会修改站点或反向代理。
 验证数据均为本地模拟数据，发布包不包含客户资料、微信密钥或酷鼠浏览器会话。
 本地验证不代表已经在线上部署；以服务器 SUCCESS 输出和浏览器实际验收为准。
+
+{notes}
 '''.encode('utf-8')
     payload['SHA256SUMS'] = ''.join(f'{digest(data)}  {name}\n' for name, data in sorted(payload.items())).encode('ascii')
     folder.mkdir(parents=True)
