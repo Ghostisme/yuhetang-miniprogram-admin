@@ -18,6 +18,7 @@
     "verify:chat-customer": "node tools/verify-chat-customer.mjs",
     "verify:rbac": "node tools/verify-rbac.mjs",
     "verify:notifications": "node tools/verify-notifications.mjs",
+    "verify:desktop-alerts": "node tools/verify-desktop-alerts.mjs",
     "verify:message-center": "node tools/verify-message-center.mjs",
     "verify:notification-scroll": "node tools/verify-notification-scroll.mjs",
     "verify:consumption-scroll": "node tools/verify-consumption-scroll.mjs",

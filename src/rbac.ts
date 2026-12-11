@@ -1,6 +1,7 @@
-export type Permission = {code:string;requires?:string[];headquartersOnly?:boolean}
+export type Permission = {code:string;requires?:string[];headquartersOnly?:boolean;superAdminOnly?:boolean}
 
-export function moduleAllowed(id:string,permission:string,can:(code:string)=>boolean,hq=true){
+export function moduleAllowed(id:string,permission:string,can:(code:string)=>boolean,hq=true,superAdmin=false){
+  if(id==='desktop-alerts')return hq&&superAdmin&&can(permission)
   if((id==='integrations'||id==='wechat-menu'||id==='service-replies')&&!hq)return false
   if(id==='content')return can('content:read')||can('services:read')
   if(id==='stores')return can('stores:write')||can('rules:write')
