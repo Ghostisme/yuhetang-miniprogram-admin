@@ -120,6 +120,11 @@ def public_directories(directory, root):
         os.chmod(current, 0o755)
 
 
+def check_baseline(expected, image, jar_sha, index_sha):
+    if expected and expected != dict(image=image, jarSha256=jar_sha, siteIndexSha256=index_sha):
+        raise UpdateError('Production changed since preflight; rebuild against the current release before updating')
+
+
 def staff_template(manifest):
     value = manifest.get('staffNotification')
     if value is None:
@@ -384,6 +389,9 @@ SELECT version,success FROM flyway_schema_history ORDER BY installed_rank;
         if self.site.parent.parent != Path('/opt/1panel/www/sites') or self.site.name != 'index':
             raise UpdateError('Site root must be an existing /opt/1panel/www/sites/SITE/index directory')
         regular(self.site / 'index.html')
+        if self.current_image != self.image and self.manifest.get('expectedBaseline'):
+            jar_sha = self.command('docker', 'exec', self.java, 'sha256sum', '/app/reservation.jar').split()[0]
+            check_baseline(self.manifest['expectedBaseline'], self.current_image, jar_sha, digest(self.site / 'index.html'))
         for path in self.site.rglob('*'):
             if path.is_symlink():
                 raise UpdateError('Inspect the symbolic link in the existing static site: ' + str(path))

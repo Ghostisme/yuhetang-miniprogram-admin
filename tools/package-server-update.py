@@ -32,7 +32,8 @@ def main():
     parser.add_argument('--java-release', required=True)
     parser.add_argument('--admin-release', required=True)
     parser.add_argument('--backend-repo', type=Path, default=ROOT.parent / 'yuhetang-miniprogram-backend')
-    parser.add_argument('--staff-template', type=Path, required=True, help='Explicit public account/template/mapping JSON approved for this update')
+    parser.add_argument('--staff-template', type=Path, help='Optional explicit public account/template/mapping JSON; omit to preserve current configuration')
+    parser.add_argument('--server-baseline', type=Path, help='Verified current server hashes; refuse concurrent changes before deployment')
     args = parser.parse_args()
     for value in (args.release_id, args.java_release, args.admin_release):
         require(re.fullmatch(r'\d{8}-\d{6}', value) is not None, 'Release identifiers must be YYYYMMDD-HHMMSS')
@@ -97,6 +98,10 @@ def main():
         files=[dict(path=name, bytes=len(value), sha256=hashlib.sha256(value).hexdigest()) for name, value in sorted(payload.items())])
     if staff:
         manifest['staffNotification'] = staff
+    if args.server_baseline:
+        baseline = json.loads(args.server_baseline.read_bytes())
+        manifest['expectedBaseline'] = dict(image=baseline['image'], jarSha256=baseline['jarSha256'],
+                                            siteIndexSha256=baseline['siteIndexSha256'])
     payload['manifest.json'] = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
     payload['SHA256SUMS'] = ''.join(hashlib.sha256(value).hexdigest() + '  ' + name + '\n' for name, value in sorted(payload.items())).encode('utf-8')
     title = 'yuhetang-full-update-' + args.release_id

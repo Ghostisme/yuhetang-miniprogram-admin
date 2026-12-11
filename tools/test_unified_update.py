@@ -165,6 +165,12 @@ class FakeUpdater(UPDATE.Updater):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_expected_baseline_rejects_concurrent_production_change(self):
+        baseline = dict(image='old', jarSha256='a' * 64, siteIndexSha256='b' * 64)
+        UPDATE.check_baseline(baseline, 'old', 'a' * 64, 'b' * 64)
+        for image, jar, index in [('other', 'a' * 64, 'b' * 64), ('old', 'c' * 64, 'b' * 64), ('old', 'a' * 64, 'd' * 64)]:
+            with self.assertRaises(UPDATE.UpdateError): UPDATE.check_baseline(baseline, image, jar, index)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.base = Path(self.temp.name)
