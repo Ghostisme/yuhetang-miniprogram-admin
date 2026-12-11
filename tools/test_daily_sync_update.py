@@ -120,6 +120,24 @@ class DailyUpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(SERVER.UpdateError,'credentials do not match'):self.run_update()
         self.assertEqual(self.trace,['preflight']);self.assertEqual(self.env.read_text(),self.old_env)
 
+    def test_optional_auto_login_modules_are_published_without_changing_credentials(self):
+        for name in ('session_auth.py', 'authctl.py'):
+            (self.release/'member-sync'/name).write_text('new module')
+        (self.private/'auto-login.json').write_text('keep credentials')
+        self.run_update()
+        self.assertEqual((self.app/'session_auth.py').read_text(), 'new module')
+        self.assertEqual((self.app/'authctl.py').read_text(), 'new module')
+        self.assertEqual((self.private/'auto-login.json').read_text(), 'keep credentials')
+
+    def test_failure_restores_existing_module_and_removes_only_new_module(self):
+        for name in ('session_auth.py', 'authctl.py'):
+            (self.release/'member-sync'/name).write_text('new module')
+        (self.app/'session_auth.py').write_text('old module')
+        self.failure='status'
+        with self.assertRaises(SERVER.UpdateError):self.run_update()
+        self.assertEqual((self.app/'session_auth.py').read_text(), 'old module')
+        self.assertFalse((self.app/'authctl.py').exists())
+
     def test_changed_schema_keeps_recovery_configuration_and_timer_stopped(self):
         self.failure='migration'
         with self.assertRaises(SERVER.UpdateError):self.run_update()

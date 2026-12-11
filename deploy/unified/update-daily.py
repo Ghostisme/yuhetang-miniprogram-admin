@@ -37,6 +37,7 @@ class DailyUpdate:
         self.backup = None
         self.paused = False
         self.saved = []
+        self.created = []
         self.was_enabled = False
         self.was_active = False
 
@@ -66,6 +67,10 @@ class DailyUpdate:
         command([APP / '.venv/bin/python', '-c', 'from playwright.async_api import async_playwright'], capture=True)
         for name in ('worker.py', 'configure.py', SERVICE, TIMER):
             server.regular(self.root / 'member-sync' / name)
+        for name in ('session_auth.py', 'authctl.py'):
+            if (self.root / 'member-sync' / name).exists():
+                server.regular(self.root / 'member-sync' / name)
+                server.no_links(APP / name)
 
     def save_and_pause(self):
         self.was_enabled = subprocess.run(['systemctl', 'is-enabled', '--quiet', TIMER], capture_output=True).returncode == 0
@@ -74,6 +79,12 @@ class DailyUpdate:
         self.backup = BACKUPS / dt.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
         self.backup.mkdir(parents=True, mode=0o700)
         files = [APP / 'worker.py', UNITS / SERVICE, UNITS / TIMER, self.updater.environment, PRIVATE / 'config.json']
+        for name in ('session_auth.py', 'authctl.py'):
+            if (self.root / 'member-sync' / name).exists():
+                if (APP / name).exists():
+                    files.append(APP / name)
+                else:
+                    self.created.append(APP / name)
         for number, path in enumerate(files):
             destination = self.backup / str(number)
             server.atomic_copy(path, destination, 0o600)
@@ -103,6 +114,8 @@ class DailyUpdate:
             if keep_new_configuration and path in (self.updater.environment, PRIVATE / 'config.json'):
                 continue
             server.atomic_copy(backup, path, mode)
+        for path in self.created:
+            path.unlink(missing_ok=True)
         command(['systemctl', 'daemon-reload'])
         if self.was_enabled:
             command(['systemctl', 'enable', TIMER])
@@ -116,6 +129,9 @@ class DailyUpdate:
 
     def publish_worker(self):
         server.atomic_copy(self.root / 'member-sync/worker.py', APP / 'worker.py', 0o600)
+        for name in ('session_auth.py', 'authctl.py'):
+            if (self.root / 'member-sync' / name).exists():
+                server.atomic_copy(self.root / 'member-sync' / name, APP / name, 0o600)
         for unit in (SERVICE, TIMER):
             server.atomic_copy(self.root / 'member-sync' / unit, UNITS / unit, 0o644)
         # Existing browser binaries, virtualenv, session and systemd environment drop-ins
