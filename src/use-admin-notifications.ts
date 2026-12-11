@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {api} from './api'
 import {startPolling} from './polling'
 import {showDesktop} from './desktop-notifications'
-import {legacyDesktopAlerts,validDesktopAlerts,type DesktopAlertSettings} from './desktop-alert-settings'
+import {legacyDesktopAlerts,normalizeDesktopAlerts,type DesktopAlertSettings} from './desktop-alert-settings'
 import {stopNotificationAudio} from './notification-audio'
 import type {AdminIdentity,Row} from './types'
 
@@ -30,7 +30,7 @@ export function useAdminNotifications(me:AdminIdentity|null,activeTab:string,ope
         if(!alive)return
         setInbox(messages);setChatUnread(chat.unreadTotal);setError('');setChecked(new Date().toISOString())
         const rawSettings=messages.desktopAlerts??chatOnlySettings
-        const settings=validDesktopAlerts(rawSettings)?rawSettings:rawSettings?{...legacyDesktopAlerts,enabled:false}:legacyDesktopAlerts
+        const settings=normalizeDesktopAlerts(rawSettings)??(rawSettings?{...legacyDesktopAlerts,enabled:false}:legacyDesktopAlerts)
         setDesktopSettings(settings)
         if(!settings.enabled||settings.volume===0||(!settings.soundEnabled&&!settings.speechEnabled))stopNotificationAudio()
         if(first)startedAt=Date.parse(messages.asOf)||Date.now()
