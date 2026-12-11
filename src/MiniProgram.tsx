@@ -3,6 +3,9 @@ import { ArrowLeft, ArrowRight, BatteryFull, Check, ChevronDown, ChevronRight, C
 import BookingFlow, {MyOrders} from './BookingFlow'
 import CustomerChat from './CustomerChat'
 import type { ProductItem, ServiceItem, Site, StoreItem } from './types'
+import './service-detail-preview.css'
+import './about-content.css'
+import { aboutImage } from './about-content'
 
 type Route = { page: string; id?: string }
 type Props = { site: Site; compact?: boolean; initialPage?: string }
@@ -68,7 +71,10 @@ export default function MiniProgram({ site, compact = false, initialPage = 'home
 
       {route.page === 'services' && <><div className="page-intro"><span className="eyebrow">A RITUAL, JUST FOR YOU</span><h1>照顾自己<br/>从此刻开始</h1><p>让细致的养护，成为生活的一部分。</p></div><div className="mini-filter">{['全部', ...new Set(services.map(item => item.category))].map(category => <button className={category === serviceCategory ? 'active' : ''} onClick={() => setServiceCategory(category)} key={category}>{category}</button>)}</div><div className="mini-section service-list">{services.filter(item => serviceCategory === '全部' || item.category === serviceCategory).map(serviceCard)}</div><div className="soft-message"><Leaf size={17}/>不必匆忙，找到适合自己的节奏。</div></>}
 
-      {route.page === 'service' && activeService && <><div className="detail-hero"><img src={activeService.image} alt={activeService.name}/><span>{activeService.tag}</span></div><section className="mini-section detail-description"><span className="eyebrow">{activeService.english}</span><h1>{activeService.name}</h1><p className="detail-subtitle">{activeService.subtitle}</p><div className="detail-tags"><span><Clock3 size={14}/>{activeService.duration}</span><span>到店沟通 · 专属关照</span></div><p>{activeService.description}</p></section><section className="mini-section ritual-section"><h2>让每个细节，都被照顾</h2>{activeService.steps.map((step, index) => <div className="ritual-step" key={`${index}-${step}`}><span>{String(index + 1).padStart(2,'0')}</span><div><h3>{step}</h3><p>{['从一声问候开始，慢慢进入舒适的节奏。', '倾听您的需要，确认舒适的服务体验。', '用专注的时间，细致关照每一处感受。', '把一份轻松，带回自己的日常。'][index]}</p></div></div>)}</section><div className="service-bottom"><button onClick={() => openContact()}><MessageCircle size={20}/><span>咨询</span></button><button className="primary mini-primary" onClick={() => book(activeService.id)}>预约这项养护<ArrowRight size={16}/></button></div></>}
+      {route.page === 'service' && activeService && <><div className="detail-hero"><img src={activeService.image} alt={activeService.name}/><span>{activeService.tag}</span></div><section className="mini-section detail-description"><span className="eyebrow">{activeService.english}</span><h1>{activeService.name}</h1><p className="detail-subtitle">{activeService.subtitle}</p><div className="detail-tags"><span><Clock3 size={14}/>{activeService.duration}</span><span>到店沟通 · 专属关照</span></div><p>{activeService.description}</p></section>
+        {!!activeService.steps?.length && <section className="mini-section ritual-section"><h2>体验流程</h2>{activeService.steps.map((step,index)=><div className="ritual-step" key={index}><span>{String(index+1).padStart(2,'0')}</span><div><h3>{step}</h3></div></div>)}</section>}
+        {!!activeService.detailImages?.length && <section className="mini-section service-detail-preview"><h2>项目详情图</h2>{activeService.detailImages.map((url,index)=><button type="button" key={url} aria-label={`查看详情图 ${index+1}`} onClick={()=>setLightbox(url)}><img src={url} alt={`项目详情图 ${index+1}`} loading="lazy"/></button>)}</section>}
+        <div className="service-bottom"><button onClick={() => openContact()}><MessageCircle size={20}/><span>咨询</span></button><button className="primary mini-primary" onClick={() => book(activeService.id)}>预约这项养护<ArrowRight size={16}/></button></div></>}
 
       {route.page === 'stores' && <><div className="stores-banner"><img src="/media/store-08.webp" alt="裕和堂门店空间"/><div><span>FIND YOUR QUIET PLACE</span><h1>城市之中<br/>自有一处从容</h1></div></div><div className="mini-section store-heading"><div><h2>走进裕和堂</h2><p>以熟悉的温度，迎接每一次到来。</p></div><label className="district-select"><select aria-label="门店区域" value={district} onChange={event => setDistrict(event.target.value)}>{['全部区域', ...new Set(stores.map(item => item.district))].map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={13}/></label></div><div className="mini-section store-list">{stores.filter(item => district === '全部区域' || item.district === district).map(storeCard)}</div></>}
 
@@ -80,7 +86,10 @@ export default function MiniProgram({ site, compact = false, initialPage = 'home
 
       {route.page === 'product' && activeProduct && <><div className="product-detail-image"><img src={activeProduct.image} alt={activeProduct.name}/></div><section className="mini-section detail-description"><span className="eyebrow">{activeProduct.category}</span><h1>{activeProduct.name}</h1><p className="detail-subtitle">{activeProduct.subtitle}</p><p>{activeProduct.description}</p><button className="primary mini-primary full" onClick={() => openContact()}>向门店了解<ArrowRight size={16}/></button></section><div className="mini-section product-origin"><img src="/media/herb-field.webp" alt="裕和堂艾草基地"/><div><span className="eyebrow">FROM THE ORIGIN</span><h2>好草本<br/>从一片艾田开始</h2><p>自然生长的馈赠，细致用心的日常。</p></div></div></>}
 
-      {route.page === 'brand' && <><div className="brand-cover"><img src="/media/store-07.webp" alt="东方茶席"/><div><Brand/><h1>以艾为媒<br/>以和为本</h1></div></div><section className="mini-section brand-long-copy"><span className="eyebrow">THE WAY OF YU Health</span><h2>好的关照<br/>藏在日常之间</h2><p>{site.brandStory}</p><img src="/media/ritual.webp" alt="裕和堂老师专注服务"/><h2>手有温度<br/>心有分寸</h2><p>从一盏茶、一句问候开始。认真倾听每一份需要，把关照落在细微之处，让每一次到来，都能自在安心。</p><button className="outline-button full" onClick={() => go('stores')}>走进裕和堂<ArrowRight size={16}/></button></section></>}
+      {route.page === 'brand' && <article className="about-preview">
+        {!!aboutImage(site) && <img className="about-preview-cover" src={aboutImage(site)} alt={`${site.brandName}品牌介绍封面`}/>}
+        <div className="about-preview-copy"><span className="eyebrow">{site.brandEnglish}</span><h1>{site.brandName}</h1><p className="about-preview-tagline">{site.tagline}</p><p className="about-preview-story">{site.brandStory}</p><div className="about-preview-message">{site.contact.message}</div></div>
+      </article>}
 
       {route.page === 'booking' && <BookingFlow site={site} {...bookingContext} onHome={()=>go('home')} onOrders={()=>go('orders')} onContact={openContact}/>}
       {route.page === 'orders' && <MyOrders onBook={()=>book()} onContact={openContact}/>}

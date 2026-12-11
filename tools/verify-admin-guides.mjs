@@ -64,10 +64,10 @@ try{
     const page=await context.newPage();activePage=page;page.on('pageerror',error=>errors.push(error.message))
     await page.goto(server.base+'/admin');await page.locator('.ops-topbar').waitFor()
     for(const [id,label] of modules){
-      await navigate(page,id,label)
-      await page.locator('.ant-tour.admin-guide-tour').waitFor()
-      await finishTour(page,id,label,5,`${width}-${id}.png`,true)
-      checks.push({scenario:'first-visit-auto-anchored-complete-previous-skip-replay',width,module:id,steps:5})
+      await navigate(page,id,label);await page.waitForTimeout(650)
+      assert.equal(await page.locator('.ant-tour.admin-guide-tour').count(),0,`${id}: first visit must not auto-open a click-blocking mask`)
+      await finishTour(page,id,label,5,`${width}-${id}.png`)
+      checks.push({scenario:'first-visit-manual-open-anchored-complete-previous-skip-replay',width,module:id,steps:5})
     }
     // Reload preserves completion without automatically interrupting work.
     await page.reload();await page.locator('.ops-topbar').waitFor()
@@ -112,10 +112,11 @@ try{
     await page.goto(server.base+'/admin');await page.locator('.ops-topbar').waitFor()
     for(const [id,label] of modules.slice(0,3)){
       await navigate(page,id,label)
-      await finishTour(page,id,label,5,null,true)
+      await finishTour(page,id,label,5,null)
       checks.push({scenario:'empty-records-keep-all-steps-usable',module:id})
     }
     await navigate(page,'notifications','消息中心')
+    await page.getByRole('button',{name:'消息中心操作引导',exact:true}).click()
     await page.locator('.ant-tour.admin-guide-tour').waitFor()
     await fits(page,'before-resize')
     await page.setViewportSize({width:1366,height:768});await fits(page,'phone-to-desktop-resize')
@@ -131,7 +132,7 @@ try{
   await context.route('**/api/admin/me',route=>route.fulfill({json:{id:'limited-guide-user',name:'受限总部',hq:true,storeId:'',roleIds:['limited-guide'],permissions:['appointments:read','customers:read','chat:read','stores:write','content:read','notifications:read']}}))
   const page=await context.newPage();activePage=page;page.on('pageerror',error=>errors.push(error.message));await page.goto(server.base+'/admin');await page.locator('.ops-topbar').waitFor()
   for(const [id,label,total] of [['customers','客户档案',4],['stores','门店与时段',3],['notifications','消息中心',4]]){
-    await navigate(page,id,label);await page.locator('.ant-tour.admin-guide-tour').waitFor()
+    await navigate(page,id,label);await page.getByRole('button',{name:label+'操作引导',exact:true}).click();await page.locator('.ant-tour.admin-guide-tour').waitFor()
     const tour=page.locator('.ant-tour.admin-guide-tour');await tour.locator('.admin-guide-progress').getByText(`1 / ${total}`,{exact:true}).waitFor()
     await page.keyboard.press('Escape');await tour.waitFor({state:'hidden'})
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),`yht-admin-guide:v2:limited-guide-user:${id}`),'skipped')

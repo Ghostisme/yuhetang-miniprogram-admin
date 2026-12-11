@@ -1,7 +1,8 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {useLayoutEffect,useRef,useState} from 'react'
 import {Tour,type TourProps} from 'antd'
 import {CircleHelp} from 'lucide-react'
 import {ActionButton} from './components/AdminControls'
+import {useCompactLayout} from './use-compact-layout'
 import type {Ctx} from './Admin'
 import './admin-guide.css'
 
@@ -67,36 +68,21 @@ const keyFor=(userId:string,moduleId:string)=>`yht-admin-guide:v2:${userId}:${mo
 function readSeen(key:string){try{return localStorage.getItem(key)||''}catch{return ''}}
 
 export default function AdminGuide({ctx,moduleId}:{ctx:Ctx;moduleId:string}){
+  const compact=useCompactLayout('(max-width: 767px)')
   const guide=guides[moduleId]
   const storageKey=keyFor(ctx.me.id,moduleId)
   const [seen,setSeen]=useState(()=>readSeen(storageKey))
   const [open,setOpen]=useState(false),[current,setCurrent]=useState(0)
   const [anchor,setAnchor]=useState<HTMLElement|null>(null)
-  const trigger=useRef<HTMLSpanElement>(null),autoOpened=useRef(false)
+  const trigger=useRef<HTMLSpanElement>(null)
   const available=guide?.steps.filter(step=>(!step.permission||ctx.can(step.permission))&&(!step.hq||ctx.me.hq))||[]
   const selectors=available[current]?.targets
 
-  // Wait for the module and navigation drawer to settle. Do not interrupt an
-  // appointment opened directly from a notification, or another active dialog.
-  useEffect(()=>{
-    if(!guide||seen||autoOpened.current||open)return
-    let timer:ReturnType<typeof setTimeout>
-    const tryOpen=()=>{
-      clearTimeout(timer)
-      timer=setTimeout(()=>{
-        if([...document.querySelectorAll<HTMLElement>('[role="dialog"]')].some(element=>element.getClientRects().length&&!element.closest('.ant-drawer:not(.ant-drawer-open)')))return
-        if(!findAnchor(moduleId,guide.steps[0].targets))return
-        autoOpened.current=true;setCurrent(0);setOpen(true)
-      },450)
-    }
-    const observer=new MutationObserver(tryOpen)
-    observer.observe(document.body,{childList:true,subtree:true})
-    tryOpen()
-    return()=>{clearTimeout(timer);observer.disconnect()}
-  },[moduleId,guide,seen,open])
+  // 不再首次进入自动弹出：Tour 带全屏遮罩并禁用下层交互，首次使用的账号（localStorage 里没有
+  // 已读标记）会表现为"所有按钮和下拉都点不了"。开发者的浏览器已有标记所以复现不了。引导只由用户点击"操作引导"触发。
 
   useLayoutEffect(()=>{
-    if(!open||!selectors){setAnchor(null);return}
+    if(!open||!selectors||compact){setAnchor(null);return}
     const root=document.querySelector(`.ops-main[data-page="${moduleId}"]`)
     let frame=0
     const refresh=()=>{
@@ -124,7 +110,7 @@ export default function AdminGuide({ctx,moduleId}:{ctx:Ctx;moduleId:string}){
     document.addEventListener('scroll',nestedScroll,true)
     refresh()
     return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',refresh);document.removeEventListener('scroll',nestedScroll,true)}
-  },[open,moduleId,selectors])
+  },[open,moduleId,selectors,compact])
 
   // Re-align after the target's position has committed, including when its
   // dimensions are unchanged and only an inner scroll container moved it.
@@ -145,14 +131,14 @@ export default function AdminGuide({ctx,moduleId}:{ctx:Ctx;moduleId:string}){
   const steps:TourProps['steps']=available.map((step,index)=>({
     title:step.title,
     description:<div className="admin-guide-description"><span className="admin-guide-module">{guide.name} · 漫游式引导</span><p>{step.description}</p></div>,
-    target:()=>findAnchor(moduleId,step.targets)||trigger.current!,
+    target:compact?null:()=>findAnchor(moduleId,step.targets)||trigger.current!,
     nextButtonProps:{children:index===available.length-1?'完成引导':'下一步'},
     prevButtonProps:{children:'上一步'},
-    scrollIntoViewOptions:{block:'nearest',inline:'nearest',behavior:'instant'},
+    scrollIntoViewOptions:compact?false:{block:'nearest',inline:'nearest',behavior:'instant'},
   }))
   return <>
-    <span ref={trigger} className="admin-guide-entry"><ActionButton type="button" className="admin-guide-trigger" aria-label={`${guide.name}操作引导`} title={seen?'重新查看漫游引导':'查看漫游引导'} onClick={()=>{autoOpened.current=true;setCurrent(0);setOpen(true)}}><CircleHelp size={16}/><span>操作引导</span></ActionButton></span>
-    <Tour open={open&&!!anchor} current={current} steps={steps} onChange={setCurrent} onClose={()=>close()} onFinish={()=>close('done')}
+    <span ref={trigger} className="admin-guide-entry"><ActionButton type="button" className="admin-guide-trigger" aria-label={`${guide.name}操作引导`} title={seen?'重新查看漫游引导':'查看漫游引导'} onClick={()=>{setCurrent(0);setOpen(true)}}><CircleHelp size={16}/><span>操作引导</span></ActionButton></span>
+    <Tour open={open&&(compact||!!anchor)} current={current} steps={steps} onChange={setCurrent} onClose={()=>close()} onFinish={()=>close('done')}
       disabledInteraction keyboard rootClassName="admin-guide-tour" placement="bottom" zIndex={1300}
       gap={{offset:6,radius:8}} mask={{color:'rgba(19, 35, 26, 0.54)'}}
       styles={{section:{width:'min(380px, calc(100vw - 32px))'}}}

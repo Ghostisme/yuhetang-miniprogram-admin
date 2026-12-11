@@ -1,3 +1,4 @@
+import { aboutImage, aboutImageDuplicates, withAboutContent } from './about-content'
 import ResponsiveTable from './components/ResponsiveTable'
 import {startPolling} from './polling'
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode,type TextareaHTMLAttributes} from 'react'
@@ -252,6 +253,11 @@ function ContentEditor({ctx}:{ctx:Ctx}){
   return <><div className="content-toolbar service-overview-modes"><div className="segmented" aria-label="总部品项与品牌管理"><ActionButton className={mode==='stores'?'active':''} onClick={()=>setMode('stores')}>全部门店品项</ActionButton>{ctx.can('content:read')&&<ActionButton className={mode==='brand'?'active':''} onClick={()=>setMode('brand')}>品牌展示内容</ActionButton>}</div></div>{mode==='brand'&&ctx.can('content:read')?<ContentDetailEditor ctx={ctx}/>:<StoreServiceOverview ctx={ctx}/>}</>
 }
 
+const normalizeDisplayService=(item:ServiceItem):ServiceItem=>({
+  ...item,steps:serviceSteps(item.steps||[]),
+  ...(item.detailImages?{detailImages:imagePaths(item.detailImages)}:{})
+})
+
 function ContentDetailEditor({ctx}:{ctx:Ctx}){
   const {uploading}=useAssetUploads()
   const storeId=ctx.me.hq?ctx.store:ctx.me.storeId,scoped=!!storeId
@@ -271,7 +277,7 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
         ])
         if(!alive)return
         savedServices.current=clone(services||[])
-        setSite(services?{...content,services}:content)
+        setSite(withAboutContent(services?{...content,services}:content))
       }catch(e){if(alive)setError(friendlyError(e))}
     }
     if(!needsStore)void load()
@@ -286,15 +292,15 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
     try{
       if(scoped){
         const previous=new Map(savedServices.current.map(s=>[s.id,s]))
-        const normalized=site.services.map(s=>({...s,steps:serviceSteps(s.steps||[])}))
+        const normalized=site.services.map(normalizeDisplayService)
         const items=normalized.filter(s=>JSON.stringify(s)!==JSON.stringify(previous.get(s.id))).map(s=>({...s,id:previous.has(s.id)?s.id:''}))
         if(!items.length){setSite({...site,services:normalized});setError('');ctx.notify('本店项目没有待保存的修改。');return}
         const services=await post(`/api/admin/stores/${storeId}/services`,{items}) as ServiceItem[]
         if(active.current){savedServices.current=clone(services);setSite(s=>s?{...s,services}:s)}
         ctx.notify(`${storeName}的养护项目已保存，本店展示和预约已同步。`)
       }else{
-        const content=await post(`/api/admin/content/${publish?'publish':'draft'}`,{...site,services:site.services.map(s=>({...s,steps:serviceSteps(s.steps||[])})),galleryGroups:site.galleryGroups.map(group=>({...group,images:imagePaths(group.images)}))})
-        if(active.current)setSite(content)
+        const content=await post(`/api/admin/content/${publish?'publish':'draft'}`,{...site,services:site.services.map(normalizeDisplayService),galleryGroups:site.galleryGroups.map(group=>({...group,images:imagePaths(group.images)}))})
+        if(active.current)setSite(withAboutContent(content))
         ctx.notify(publish?'内容已发布，客户页面将读取新版本。':'草稿已保存，客户页面仍使用已发布内容。')
       }
       if(active.current)setError('')
@@ -303,8 +309,10 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
   }
   if(needsStore)return <section className="ops-card"><Empty text="请选择上方的具体门店，查看或维护该门店的养护项目。"/></section>
   if(!site)return <><ErrorLine error={error}/><Empty text="正在读取品牌内容…"/></>
-  const previewServices=site.services.map(s=>({...s,steps:serviceSteps(s.steps||[])}))
+  const previewServices=site.services.map(normalizeDisplayService)
   const previewSite={...site,services:previewServices,stores:scoped&&canServices?site.stores.map(s=>s.id===storeId?{...s,services:previewServices}:s):site.stores,galleryGroups:site.galleryGroups.map(group=>({...group,images:imagePaths(group.images)}))}
+  const previewPage=tab==='services'?'services':tab==='products'?'products':tab==='gallery'?'spaces':homeSection==='about'?'brand':'home'
+  const duplicateAboutImages=aboutImageDuplicates(site)
   const catalogTab=tab==='services'||tab==='products'?tab:null
   const selectableItems:Row[]=catalogTab?(site[catalogTab] as unknown as Row[]):tab==='gallery'?site.galleryGroups:[]
   const selectionKey=catalogTab||'gallery'
@@ -320,7 +328,7 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
     {scoped&&<p className="field-note">{tab==='services'?`${storeName}：${ctx.can('services:write')?'修改仅对本店生效，保存后同步本店展示和预约。':'当前为只读预览，维护本店项目需要总部授权。'}`:'品牌内容由总部统一维护，可在这里预览。'}</p>}
     <div className="content-workspace">
       <section className="ops-card content-form">
-        {tab==='home'&&<div className="content-section-tabs segmented" aria-label="首页与品牌分组">{[['brand','品牌信息'],['cover','首页封面'],['sections','区块排序'],['contact','客服信息']].map(([id,label])=><ActionButton key={id} type="button" className={homeSection===id?'active':''} aria-pressed={homeSection===id} onClick={()=>setHomeSection(id)}>{label}</ActionButton>)}</div>}
+        {tab==='home'&&<div className="content-section-tabs segmented" aria-label="首页与品牌分组">{[['brand','品牌信息'],['cover','首页封面'],['about','关于裕和堂'],['sections','区块排序'],['contact','客服信息']].map(([id,label])=><ActionButton key={id} type="button" className={homeSection===id?'active':''} aria-pressed={homeSection===id} onClick={()=>setHomeSection(id)}>{label}</ActionButton>)}</div>}
         {tab!=='home'&&selectableItems.length>0&&<div className="catalog-navigation">
           <label><span>{catalogTab==='services'?'选择养护项目':catalogTab==='products'?'选择品牌产品':'选择空间相册'}</span><SelectInput value={selectedIndex} onChange={e=>selectItem(Number(e.target.value))}>{selectableItems.map((item,i)=><option key={item.id} value={i}>{i+1}. {item.name}{catalogTab?item.enabled?' · 已上架':' · 未上架':''}</option>)}</SelectInput></label>
           <div className="catalog-page"><ActionButton className="a-secondary" aria-label="上一项" disabled={selectedIndex===0} onClick={()=>selectItem(selectedIndex-1)}><ChevronLeft size={16}/></ActionButton><span>{selectedIndex+1} / {selectableItems.length}</span><ActionButton className="a-secondary" aria-label="下一项" disabled={selectedIndex+1===selectableItems.length} onClick={()=>selectItem(selectedIndex+1)}><ChevronRight size={16}/></ActionButton></div>
@@ -329,6 +337,14 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
           {tab==='home'&&<>
             {homeSection==='brand'&&<><h3>品牌信息</h3><div className="form-columns"><Field label="品牌名称"><TextInput value={site.brandName} onChange={e=>patch({brandName:e.target.value})}/></Field><Field label="英文名称"><TextInput value={site.brandEnglish} onChange={e=>patch({brandEnglish:e.target.value})}/></Field></div><Field label="品牌短句"><TextInput value={site.tagline} onChange={e=>patch({tagline:e.target.value})}/></Field><Field label="品牌故事"><AutoTextarea rows={5} value={site.brandStory} onChange={e=>patch({brandStory:e.target.value})}/></Field><h3>预设风格</h3><div className="theme-choices">{[['sage','浅灰绿'],['sand','暖米白'],['ink','水墨灰']].map(([id,label])=><ActionButton layout="card" type="button" key={id} className={`swatch ${id} ${site.theme===id?'active':''}`} onClick={()=>patch({theme:id as Site['theme']})}><i/>{label}{site.theme===id&&<Check size={14}/>}</ActionButton>)}</div></>}
             {homeSection==='cover'&&<><h3>首页封面</h3><div className="content-cover-fields">{[['eyebrow','封面英文短句'],['title','封面标题（可换行）'],['subtitle','封面副标题'],['button','预约按钮文字']].map(([key,label])=><Field key={key} label={label} wide={key==='title'}><AutoTextarea rows={key==='title'?2:1} value={(site.hero as unknown as Row)[key]} onChange={e=>patch({hero:{...site.hero,[key]:e.target.value}})}/></Field>)}<ImageField label="首页封面图片" value={site.hero.image} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={busy||!editable} onChange={image=>setSite(current=>current?{...current,hero:{...current.hero,image}}:current)}/></div></>}
+            {homeSection==='about'&&<div className="about-content-fields">
+              <h3>关于裕和堂 · 独立封面</h3>
+              <p className="field-note">用于小程序「养护 → 关于裕和堂」。这里的封面独立保存，不会修改首页封面或空间美学相册。首次显示旧封面以保留现有内容，请在此选择一张不同的图片。</p>
+              <ImageField label="关于裕和堂封面" value={aboutImage(site)} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={busy||!editable} onChange={image=>setSite(current=>current?{...current,about:{image}}:current)}/>
+              {!!duplicateAboutImages.length&&<div className="admin-note" role="status">当前图片与{duplicateAboutImages.join('、')}相同，建议换成独立的品牌照片以避免重复展示。</div>}
+              <Field label="关于裕和堂介绍"><AutoTextarea rows={7} value={site.brandStory} onChange={e=>patch({brandStory:e.target.value})}/></Field>
+              <p className="field-note">介绍与「品牌信息 → 品牌故事」为同一份内容，统一维护。移除封面后此页仅显示介绍，不会自动复用首页图片。保存草稿只更新预览，发布后才对客户生效；首次使用独立封面需要配套更新小程序。</p>
+            </div>}
             {homeSection==='sections'&&<><h3>首页区块开关与排序</h3>{site.sections.map((s,i)=><div className="section-order" key={s.id}><Toggle label={s.name} value={s.enabled} onChange={v=>patch({sections:site.sections.map(x=>x.id===s.id?{...x,enabled:v}:x)})}/><ActionButton className="a-link" disabled={!i} onClick={()=>{const sections=[...site.sections];[sections[i-1],sections[i]]=[sections[i],sections[i-1]];patch({sections})}}>上移</ActionButton></div>)}</>}
             {homeSection==='contact'&&<><h3>客服联系信息</h3>{[['phone','品牌联系电话'],['wechat','展示微信号'],['message','咨询温馨说明']].map(([key,label])=><Field key={key} label={label}><TextInput value={(site.contact as unknown as Row)[key]} onChange={e=>patch({contact:{...site.contact,[key]:e.target.value}})}/></Field>)}<div className="admin-note">客户可使用在线客服与后台沟通，也可在小程序内进入微信原生客服；原生消息需配置微信消息推送和客服接口。</div></>}
           </>}
@@ -343,7 +359,12 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
               {['name','subtitle','category','duration','english','tag','description'].filter(key=>catalogTab==='services'||!['duration','english','tag'].includes(key)).map(key=><Field key={key} wide={key==='description'} label={({name:'名称',subtitle:'简短说明',category:'分类',description:'详细介绍',duration:'参考时长',english:'英文标题',tag:'标签'} as Row)[key]}>{key==='description'?<AutoTextarea value={item[key]||''} onChange={e=>patch({[catalogTab]:(site[catalogTab] as unknown as Row[]).map((x,n)=>n===i?{...x,[key]:e.target.value}:x)})}/>:<TextInput value={item[key]||''} onChange={e=>patch({[catalogTab]:(site[catalogTab] as unknown as Row[]).map((x,n)=>n===i?{...x,[key]:e.target.value}:x)})}/>}</Field>)}
               <ImageField label={catalogTab==='services'?'养护项目图片':'品牌产品图片'} value={item.image||''} storeId={catalogTab==='services'?storeId:''} canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={busy||!editable} onChange={image=>setSite(current=>current?{...current,[catalogTab]:(current[catalogTab] as unknown as Row[]).map(x=>x.id===item.id?{...x,image}:x)} as Site:current)}/>
               {uploading&&<p className="field-note field-wide">图片正在上传，请完成后保存。</p>}
-              {catalogTab==='services'&&<StepListEditor value={item.steps||[]} disabled={busy||!editable} onChange={steps=>patch({services:site.services.map((s,n)=>n===i?{...s,steps}:s)})}/>}
+              {catalogTab==='services'&&<>
+                <StepListEditor value={item.steps||[]} disabled={busy||!editable} onChange={steps=>setSite(current=>current?{...current,services:current.services.map(s=>s.id===item.id?{...s,steps}:s)}:current)}/>
+                <ImageListEditor label="项目详情图" context="项目详情" limit={12} value={item.detailImages||[]} storeId={storeId}
+                  canBrowse={ctx.can('assets:read')} canUpload={ctx.can('assets:write')} disabled={busy||!editable}
+                  onChange={detailImages=>setSite(current=>current?{...current,services:current.services.map(s=>s.id===item.id?{...s,detailImages}:s)}:current)}/>
+              </>}
             </div>)}</div>
           </>}
           {tab==='gallery'&&<>
@@ -352,7 +373,7 @@ function ContentDetailEditor({ctx}:{ctx:Ctx}){
           </>}
         </DisabledFieldset>
       </section>
-      <aside className="content-preview"><div><span>实时草稿预览</span><small>{scoped?'本店项目保存后同步小程序':'保存草稿后仍需发布'}</small></div><div className="preview-device"><MiniProgram key={tab==='services'?'services':tab==='products'?'products':'home'} site={previewSite} compact initialPage={tab==='services'?'services':tab==='products'?'products':tab==='gallery'?'spaces':'home'}/></div></aside>
+      <aside className="content-preview"><div><span>实时草稿预览</span><small>{scoped?'本店项目保存后同步小程序':'保存草稿后仍需发布'}</small></div><div className="preview-device"><MiniProgram key={previewPage} site={previewSite} compact initialPage={previewPage}/></div></aside>
     </div>
   </>
 }

@@ -10,3 +10,4 @@
 .data-imports .import-result .table-scroll{max-height:420px;overflow:auto;overscroll-behavior:contain}
 .data-imports .import-result th{position:sticky;top:0;background:var(--soft,#f7f9f4);z-index:1}
 @media(max-width:600px){.import-destinations{padding:14px}.import-destinations .admin-field{flex-basis:100%}.data-imports .import-upload-controls>.admin-select{flex:1 1 100%}.import-destinations .button-row{flex-wrap:wrap}.data-imports .import-result .table-scroll{max-height:340px}}
+.import-service-content{display:inline-block;min-width:8em;max-width:24em;white-space:pre-line;overflow-wrap:anywhere}
