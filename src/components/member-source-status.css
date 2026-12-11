@@ -1,0 +1,15 @@
+.member-source-status{min-width:0}
+.member-source-progress{font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+.member-source-progress p{margin:4px 0 6px}
+.member-source-stage{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0}
+.member-source-stage .ant-tag{margin:0;font-size:12px}
+.member-source-elapsed{margin-left:5px;color:#63735f;font-variant-numeric:tabular-nums}
+.member-source-times{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:5px;color:#63735f;font-variant-numeric:tabular-nums}
+.member-source-progress .member-source-slow{color:#8b5715}
+.member-source-progress>.member-source-explanation{margin-top:7px;color:#63735f}
+.member-source-status.is-compact .member-source-progress{font-size:11px;line-height:1.5}
+.member-source-status.is-compact .member-source-progress>p{margin:2px 0 4px}
+.member-source-status.is-compact .member-source-stage{margin:5px 0}
+.member-source-status.is-compact .member-source-times{gap:2px 10px}
+@media(max-width:600px){.member-source-status.is-compact .member-source-times>span{font-size:10px}.member-source-stage .member-source-elapsed{width:100%;margin-left:0}.member-source-status.is-compact .member-source-stage .member-source-elapsed{width:auto;margin-left:5px}}
+@media(max-height:540px){.member-source-status.is-compact .member-source-check-time{display:none}.member-source-status.is-compact .member-source-progress>p{font-size:10px;line-height:1.3}.member-source-status.is-compact .member-source-stage{margin:2px 0}.member-source-status.is-compact .member-source-slow{display:none}}

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {memberSourcePhase,memberSourceView,memberSourceEmpty,memberSourcePollDelay} from '../src/member-source-state.ts'
+
+const info=(state,extra={})=>({dataSource:'KU52',sourceSync:{enabled:true,state,...extra}})
+test('login failure is terminal, never described as waiting or an empty balance',()=>{
+  const failed=info('LOGIN_REQUIRED')
+  assert.equal(memberSourcePhase(failed),'LOGIN_REQUIRED')
+  assert.equal(memberSourceView(failed).active,false)
+  assert.match(memberSourceView(failed).title,/已中止/)
+  assert.doesNotMatch(memberSourceEmpty(failed,'wallet').title,/待查询|排队|暂无储值卡/)
+  assert.equal(memberSourcePollDelay(failed),15000)
+})
+test('an accepted retry is distinguished from the prior failed attempt',()=>{
+  const retry=info('LOGIN_REQUIRED',{priorityQueued:true})
+  assert.equal(memberSourcePhase(retry),'WAITING')
+  assert.equal(memberSourcePollDelay(retry),2000)
+  assert.match(memberSourceView(retry).title,/重新查询已排队/)
+  assert.match(memberSourceView(retry).detail,/上一轮.*登录失效/)
+})
+test('queue, active worker and completed snapshot remain distinct',()=>{
+  for(const state of ['WAITING','SYNCING']){
+    assert.equal(memberSourceView(info(state)).active,true)
+    assert.equal(memberSourceView(info(state)).button,'检查进度')
+    assert.equal(memberSourcePollDelay(info(state)),2000)
+  }
+  assert.match(memberSourceView(info('WAITING')).title,/等待后台接收/)
+  assert.match(memberSourceView(info('SYNCING')).title,/正在同步/)
+  assert.equal(memberSourceView(info('READY')).active,false)
+  assert.match(memberSourceEmpty(info('READY'),'wallet').title,/未发现储值卡/)
+})
+test('refresh queued after a previous success is not mistaken for another success',()=>{
+  const queued=info('READY',{priorityQueued:true,lastSuccess:'2026-12-01T08:00:00+08:00'})
+  assert.equal(memberSourcePhase(queued),'WAITING')
+  assert.doesNotMatch(memberSourceView(queued).title,/同步成功/)
+})
+test('unconfigured and missing-phone states do not display an active queue',()=>{
+  for(const state of ['PHONE_REQUIRED','NOT_CONFIGURED']){
+    assert.equal(memberSourceView(info(state,{priorityQueued:true})).active,false)
+  }
+  assert.equal(memberSourcePhase({sourceSync:{enabled:false,state:'WAITING'}}),'NOT_CONFIGURED')
+})
+test('query errors and no match cannot appear as successful empty results',()=>{
+  for(const state of ['ERROR','NO_MATCH','UNKNOWN_CODE']){
+    for(const kind of ['wallet','consumption'])assert.doesNotMatch(memberSourceEmpty(info(state),kind).title,/暂无|未发现储值卡/)
+  }
+  assert.equal(memberSourcePhase(info('UNKNOWN_CODE')),'UNKNOWN')
+  assert.match(memberSourceView(info('READY',{stale:true})).title,/上次.*尚未取得最新/)
+})

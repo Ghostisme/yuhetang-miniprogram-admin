@@ -40,7 +40,7 @@ try {
         assert(!/录入期初账户|登记充值|登记消费/.test(await drawer.innerText()))
       }
       state.empty=false;state.sync='LOGIN_REQUIRED';await drawer.getByRole('button',{name:'刷新会员余额',exact:true}).click();await drawer.locator('.member-wallet-card').waitFor()
-      assert.match(await drawer.innerText(),/6,018\.00/);assert.match(await drawer.innerText(),/登录已失效/)
+      assert.match(await drawer.innerText(),/6,018\.00/);assert.match(await drawer.innerText(),/查询已中止：酷鼠登录失效/)
       await page.waitForTimeout(180)
       await page.screenshot({path:resolve(output,`source-wallet-${width}.png`)})
       await drawer.locator('.ant-drawer-close').click()

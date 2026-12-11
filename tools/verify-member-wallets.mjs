@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {resolve,sep,extname} from 'node:path'
@@ -107,6 +108,6 @@ try{
   const zero=await fixture(false,{zero:true})
   try{assert.match(await zero.page.locator('.member-wallet-card').innerText(),/0\.00/);assert.equal(await zero.page.locator('.member-wallet-drawer .data-empty').count(),0);checks.push('An explicitly migrated zero-balance account remains queryable with its opening ledger')}finally{await zero.context.close()}
   assert.deepEqual(errors,[]);assert.deepEqual(unknown,[])
-  const report={status:'passed',createdAt:new Date().toISOString(),liveApisUsed:false,realBalancesChanged:false,checks,errors,unknown}
+  const report={status:'passed',createdAt:new Date().toISOString(),builtIndexSha256:createHash('sha256').update(await readFile(resolve(dist,'index.html'))).digest('hex'),liveApisUsed:false,realBalancesChanged:false,checks,errors,unknown}
   await writeFile(resolve(output,'result.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2))
 }finally{await browser.close()}

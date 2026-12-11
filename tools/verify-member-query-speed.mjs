@@ -35,7 +35,7 @@ try {
     const settle=async()=>{await page.clock.runFor(350);await page.waitForTimeout(60)}
     try {
       await page.goto(server.base+'/admin');await page.getByRole('button',{name:'会员余额',exact:true}).first().click()
-      let drawer=page.locator('.member-wallet-drawer');await drawer.getByText('已优先安排酷鼠查询，已有数据仍可查看。',{exact:true}).waitFor();await settle()
+      let drawer=page.locator('.member-wallet-drawer');await drawer.locator('.member-source-status').getByText('查询已排队，等待后台接收',{exact:true}).waitFor();await settle()
       assert.equal(state.walletReads,1)
       state.sync='READY';state.ready=true
       await page.clock.fastForward(2100);await drawer.getByText('CARD-a',{exact:false}).waitFor();await settle()
@@ -51,7 +51,7 @@ try {
       await drawer.locator('.ant-drawer-close').click();await settle()
       state.sync='WAITING';state.ready=false
       await page.getByRole('button',{name:'会员余额',exact:true}).nth(1).click();drawer=page.locator('.member-wallet-drawer')
-      await drawer.getByText('已优先安排酷鼠查询，已有数据仍可查看。',{exact:true}).waitFor();await settle()
+      await drawer.locator('.member-source-status').getByText('查询已排队，等待后台接收',{exact:true}).waitFor();await settle()
       assert.equal(await drawer.getByText('CARD-a',{exact:false}).count(),0,'No previous customer data leaks into another customer')
       state.sync='READY';state.ready=true;await page.clock.fastForward(2100);await drawer.getByText('CARD-b',{exact:false}).waitFor()
       assert.match(await drawer.innerText(),/1,533\.00/)
@@ -59,7 +59,7 @@ try {
       state.sync='WAITING';state.ready=false
       await page.getByRole('button',{name:'消费记录',exact:true}).first().click()
       const history=page.locator('.customer-consumption-drawer')
-      await history.getByText('已优先安排酷鼠查询，已有数据仍可查看。',{exact:true}).waitFor();await settle()
+      await history.locator('.member-source-status').getByText('查询已排队，等待后台接收',{exact:true}).waitFor();await settle()
       assert.equal(state.historyReads,1)
       state.sync='READY';state.ready=true;await page.clock.fastForward(2100)
       await history.getByText('同步完成的消费',{exact:true}).waitFor();await settle();assert.equal(state.historyReads,2)
