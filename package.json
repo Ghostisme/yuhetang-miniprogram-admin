@@ -25,6 +25,7 @@
     "verify:member-source-progress": "node tools/verify-member-source-progress.mjs",
     "verify:wechat-menu": "node tools/verify-wechat-menu.mjs",
     "verify:service-auto-replies": "node tools/verify-service-auto-replies.mjs",
+    "test:service-reply-presets": "node --test tools/test-service-reply-presets.mjs",
     "verify:list-editors": "node tools/verify-list-editors.mjs",
     "verify:service-overview": "node tools/verify-service-overview.mjs",
     "verify:dianping": "node tools/verify-dianping.mjs",

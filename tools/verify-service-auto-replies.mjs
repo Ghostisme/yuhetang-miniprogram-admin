@@ -8,11 +8,12 @@ import {serveAdmin,mockAdmin,unknown} from './admin-responsive-fixtures.mjs'
 const output=resolve('backups/service-auto-replies'),base='/api/admin/service-replies'
 await mkdir(output,{recursive:true})
 const server=await serveAdmin(),browser=await chromium.launch({channel:'msedge',headless:true}),contexts=[],checks=[],errors=[]
-async function fixture(width=1366,kind='edit'){
+async function fixture(width=1366,kind='edit',configure=()=>{}){
   const context=await browser.newContext({viewport:{width,height:980}});contexts.push(context);await mockAdmin(context,kind!=='branch');context.setDefaultTimeout(12000)
   const permissions=['service-replies:read',...(kind!=='read'?['service-replies:write']:[])]
   await context.route('**/api/admin/me',route=>route.fulfill({json:{id:'auto-reply-'+kind,name:'自动回复测试',hq:kind!=='branch',storeId:kind==='branch'?'bailemen':'',roleIds:[],permissions}}))
   const state={failSave:false,writes:[],previews:[],revision:0,config:{enabled:true,balance:{mode:'QUERY',content:'您好，会员余额请咨询门店。'},welcome:{enabled:true,content:'欢迎关注裕和堂 YU Health。'},fallback:{enabled:false,content:''},rules:[{id:'hours',name:'营业时间',enabled:true,kind:'KEYWORD',match:'EXACT',keywords:['营业时间','几点开门'],content:'各店营业时间请在预约小程序的门店详情中查看。'}]}}
+  configure(state)
   const response=()=>({revision:state.revision,config:state.config,savedAt:state.revision?'2026-11-25T14:00:00+08:00':'',serviceAppId:'wxf9ad4dfd7684097a',callbackConfigured:kind!=='missing',callbackUrl:'https://mp-admin.hetuonian.cn/api/wechat/service/messages',secureMode:true,recent:[{triggerType:'TEXT',ruleName:'营业时间',replied:true,createdAt:'2026-11-25T14:01:00+08:00'},{triggerType:'TEXT',ruleName:'未匹配文字回复已关闭',replied:false,createdAt:'2026-11-25T14:02:00+08:00'}]})
   await context.route('**/api/admin/service-replies**',async route=>{
     const request=route.request(),body=request.method()==='GET'?null:request.postDataJSON()
@@ -20,13 +21,14 @@ async function fixture(width=1366,kind='edit'){
     if(new URL(request.url()).pathname.endsWith('/preview')){
       state.previews.push(body)
       let content='',ruleName='未匹配文字回复已关闭',systemCommand=false
-      if(body.text==='余额'){
+      const key=text=>text.normalize('NFKC').trim().toLowerCase()
+      if(body.type==='TEXT'&&['余额','查余额','会员余额','balance'].includes(key(body.text))){
         if(body.config.balance.mode==='CONTACT'){content=body.config.balance.content;ruleName='会员余额咨询门店'}
         else{content='由现有会员余额流程处理';ruleName='系统会员指令';systemCommand=true}
       }
       else if(body.config.enabled){
         if(body.type==='SUBSCRIBE'&&body.config.welcome.enabled){content=body.config.welcome.content;ruleName='关注欢迎语'}
-        else for(const rule of body.config.rules){if(rule.enabled&&rule.keywords.includes(body.text)){content=rule.content;ruleName=rule.name;break}}
+        else for(const rule of body.config.rules){if(rule.enabled&&rule.kind===(body.type==='MENU'?'MENU':'KEYWORD')&&rule.keywords.some(word=>body.type==='MENU'?word===body.eventKey:rule.match==='EXACT'?key(word)===key(body.text):key(body.text).includes(key(word)))){content=rule.content;ruleName=rule.name;break}}
       }
       return route.fulfill({json:{content,ruleName,willReply:!!content,systemCommand,simulated:true}})
     }
@@ -69,6 +71,41 @@ try{
   const branch=await fixture(390,'branch');assert.equal(await branch.page.getByRole('button',{name:'服务号自动回复',exact:true}).count(),0)
   const missing=await fixture(390,'missing');await missing.page.getByText('本机回调参数待配置',{exact:true}).waitFor()
   checks.push('只读角色不可修改；分店即便带权限也无总部入口；缺少参数时显示待配置而不宣称已接通')
+  assert.equal(await reader.page.getByRole('button',{name:'补充英文／日文预约模板',exact:true}).count(),0)
+  const foreign=await fixture(1366,'edit',state=>{
+    state.config.balance={mode:'CONTACT',content:'原有余额回复'}
+    state.config.rules.push({id:'chinese-booking',name:'中文预约',enabled:true,kind:'KEYWORD',match:'CONTAINS',keywords:['预约'],content:'原有中文预约回复'},{id:'history',name:'消费记录',enabled:true,kind:'KEYWORD',match:'CONTAINS',keywords:['消费记录'],content:'原有消费记录回复'})
+  }),fp=foreign.page,before=structuredClone(foreign.state.config)
+  await fp.getByLabel('关注欢迎语内容',{exact:true}).fill('正在编辑但尚未保存的欢迎语')
+  const addForeign=()=>fp.getByRole('button',{name:'补充英文／日文预约模板',exact:true}).click()
+  const draftDialog=()=>fp.getByRole('dialog').filter({hasText:/添加英文.*日文预约回复草稿/})
+  await addForeign();await draftDialog().getByRole('button',{name:/取\s*消/}).click();assert.equal(await fp.locator('.sar-rule').count(),3)
+  await addForeign();await draftDialog().getByRole('button',{name:'加入草稿',exact:true}).click();await draftDialog().waitFor({state:'hidden'})
+  assert.equal(await fp.locator('.sar-rule').count(),5);assert.deepEqual(foreign.state.config,before);assert.equal(foreign.state.writes.length,0)
+  assert.equal(await fp.getByLabel('关注欢迎语内容',{exact:true}).inputValue(),'正在编辑但尚未保存的欢迎语')
+  for(const [input,expected] of [['I would like to make a BOOKING','Online booking is not available yet'],['Can I reschedule my appointment?','Online booking is not available yet'],['ＢＯＯＫＩＮＧ','Online booking is not available yet'],['予約を変更したいです','オンライン予約は現在ご利用いただけません'],['キャンセルしたいです','オンライン予約は現在ご利用いただけません'],['我想预约','原有中文预约回复'],['消费记录','原有消费记录回复'],['BALANCE','原有余额回复']]){
+    await fp.getByLabel('模拟客户消息',{exact:true}).fill(input);await fp.getByRole('button',{name:'测试当前配置',exact:true}).click();await fp.locator('.sar-test-result').filter({hasText:expected}).waitFor()
+  }
+  for(const input of ['Facebook','notebook','hello']){await fp.getByLabel('模拟客户消息',{exact:true}).fill(input);await fp.getByRole('button',{name:'测试当前配置',exact:true}).click();await fp.locator('.sar-test-result').filter({hasText:'此场景不会自动回复。'}).waitFor()}
+  assert.equal(foreign.state.writes.length,0)
+  await addForeign();assert.equal(await draftDialog().count(),0);assert.equal(await fp.locator('.sar-rule').count(),5)
+  await fp.getByRole('status').filter({hasText:'已有相同编号或关键词'}).waitFor({state:'hidden'})
+  for(const width of [1366,768,390,320]){
+    await fp.setViewportSize({width,height:980});await fp.locator('.sar-rules').scrollIntoViewIfNeeded();assert(await fp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'foreign rules overflow '+width)
+    await fp.screenshot({path:resolve(output,`foreign-${width}.png`),animations:'disabled'})
+    await fp.getByLabel('回复内容 4',{exact:true}).scrollIntoViewIfNeeded()
+    await fp.screenshot({path:resolve(output,`foreign-english-${width}.png`),animations:'disabled'})
+  }
+  await save(fp);assert.deepEqual(foreign.state.config.rules.slice(0,3),before.rules);assert.deepEqual(foreign.state.config.balance,before.balance);assert.deepEqual(foreign.state.config.fallback,before.fallback)
+  assert.equal(foreign.state.config.welcome.content,'正在编辑但尚未保存的欢迎语');assert(foreign.state.config.rules.every(rule=>!('wordsText' in rule)))
+  checks.push('英文/日文预约草稿可取消、追加、测试并保存；保留中文、消费、余额和正在编辑的内容，重复添加无副作用，四档布局无溢出')
+  const off=await fixture(390,'edit',state=>{state.config.enabled=false})
+  await off.page.getByRole('button',{name:'补充英文／日文预约模板',exact:true}).click();await off.page.getByRole('dialog').getByRole('button',{name:'加入草稿',exact:true}).click()
+  assert.equal(await off.page.getByRole('switch',{name:'启用服务号自动回复',exact:true}).getAttribute('aria-checked'),'false');assert.equal(off.state.writes.length,0)
+  await off.page.getByLabel('模拟客户消息',{exact:true}).fill('booking');await off.page.getByRole('button',{name:'测试当前配置',exact:true}).click();await off.page.locator('.sar-test-result').filter({hasText:'此场景不会自动回复。'}).waitFor()
+  const limited=await fixture(390,'edit',state=>{state.config.rules=Array.from({length:49},(_,n)=>({id:'custom-'+n,name:'现有规则'+n,enabled:true,kind:'KEYWORD',match:'EXACT',keywords:['词'+n],content:'原有回复'}))})
+  await limited.page.getByRole('button',{name:'补充英文／日文预约模板',exact:true}).click();await limited.page.getByRole('dialog',{name:'预约模板未添加',exact:true}).waitFor();assert.equal(await limited.page.locator('.sar-rule').count(),49);assert.equal(limited.state.writes.length,0)
+  checks.push('外语模板不自动打开已关闭的总开关；超过50条上限时整个追加取消，不覆盖旧规则；只读角色无模板入口')
   assert.deepEqual(errors,[]);assert.deepEqual(unknown,[])
 }catch(error){failure=error;for(let i=0;i<contexts.length;i++)await contexts[i].pages()[0]?.screenshot({path:resolve(output,`failure-${i}.png`),fullPage:true}).catch(()=>{})}
 finally{await browser.close();await server.close();await writeFile(resolve(output,'result.json'),JSON.stringify({status:failure?'failed':'passed',checks,errors,unknown,liveApisUsed:false,productionChanged:false,builtIndexSha256:createHash('sha256').update(await readFile('dist/index.html')).digest('hex'),failure:failure?.stack},null,2))}
