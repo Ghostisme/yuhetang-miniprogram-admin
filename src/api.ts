@@ -1,7 +1,14 @@
 import {useEffect,useState} from 'react'
 import type {Site} from './types'
 import {startPolling} from './polling'
-export const newId=()=>globalThis.crypto?.randomUUID?.()||Array.from(globalThis.crypto.getRandomValues(new Uint8Array(20)),n=>n.toString(16).padStart(2,'0')).join('')
+// randomUUID only exists in secure contexts (HTTPS/localhost), and very old kernels lack crypto altogether.
+// The id is an idempotency key, not a secret, so a Math.random fallback is acceptable as a last resort.
+export const newId=()=>{
+  const c=globalThis.crypto
+  if(c?.randomUUID)return c.randomUUID()
+  const bytes=c?.getRandomValues?c.getRandomValues(new Uint8Array(20)):Array.from({length:20},()=>Math.floor(Math.random()*256))
+  return Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('')
+}
 const pending=new Map<string,Promise<unknown>>()
 const cooldown=new Map<string,number>()
 type ApiOptions=RequestInit&{timeoutMs?:number;timeoutMessage?:string}
@@ -48,6 +55,15 @@ export function useSite(){
   return {site,error,refresh}
 }
 export const clone=<T,>(v:T):T=>structuredClone(v)
+
+// navigator.clipboard 仅在 HTTPS/localhost 可用；通过 HTTP 访问时退回到 execCommand。
+export async function copyText(text:string){
+  if(navigator.clipboard?.writeText&&window.isSecureContext)return navigator.clipboard.writeText(text)
+  const area=document.createElement('textarea')
+  area.value=text;area.setAttribute('readonly','');area.style.cssText='position:fixed;top:0;left:0;opacity:0'
+  document.body.appendChild(area);area.select()
+  try{if(!document.execCommand('copy'))throw new Error('当前浏览器不允许自动复制，请手动复制。')}finally{area.remove()}
+}
 export const dateInput=(offset=0)=>{const date=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Shanghai'}));date.setDate(date.getDate()+offset);return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 export const displayTime=(s:string)=>new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})
 export const statusLabels:Record<string,string>={PENDING:'待门店确认',CONFIRMED:'门店已确认',ARRIVED:'已到店',COMPLETED:'已完成',CANCELLED:'已取消',NO_SHOW:'未到店'}

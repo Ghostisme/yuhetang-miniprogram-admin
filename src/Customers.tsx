@@ -2,7 +2,7 @@ import ResponsiveTable from './components/ResponsiveTable'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Modal, Pagination, Switch, Tag } from 'antd'
 import { Download, Plus, RefreshCw, Search, UserRound } from 'lucide-react'
-import { api, displayTime } from './api'
+import { api, displayTime, newId } from './api'
 import type { Ctx } from './Admin'
 import type { Page, Row } from './types'
 import { ActionButton, SelectInput, TextArea, TextInput } from './components/AdminControls'
@@ -47,7 +47,7 @@ export default function Customers({ ctx, onExport }: { ctx: Ctx; onExport: () =>
       if(current===version.current)setEdit({...customer,phoneInput:fullPhone,phoneStatus:phoneState(customer),contactNote:customer.contactNote||''})
     }catch(cause){if(current===version.current)setError((cause as Error).message)}
   }
-  function create(){setError('');setEdit({name:'',phoneInput:'',phoneStatus:'UNKNOWN',contactNote:'',storeId:ctx.store||'',originalStoreId:'',memberVerified:false,memberGrade:'',sharedNote:'',requestKey:crypto.randomUUID()})}
+  function create(){setError('');setEdit({name:'',phoneInput:'',phoneStatus:'UNKNOWN',contactNote:'',storeId:ctx.store||'',originalStoreId:'',memberVerified:false,memberGrade:'',sharedNote:'',requestKey:newId()})}
   async function save(event:React.FormEvent){
     event.preventDefault();if(!edit||busy)return;setBusy(true)
     try {

@@ -3,7 +3,7 @@ import {ActionButton,TextInput,SelectInput,TextArea} from './components/AdminCon
 import {Pagination} from 'antd'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Bell,MessageCircle,RefreshCw,Smartphone} from 'lucide-react'
-import {api,displayTime} from './api'
+import {api,copyText,displayTime} from './api'
 import type {Ctx} from './Admin'
 import type {Page,Row} from './types'
 import {desktopEnabled,setDesktopEnabled} from './desktop-notifications'
@@ -163,7 +163,7 @@ export default function Notifications({ctx}:{ctx:Ctx}){
           {store&&config?<>
             <ActionButton className="a-link" disabled={busy} onClick={()=>void refreshBinding()}><RefreshCw size={14}/>刷新绑定状态</ActionButton>
             {canWrite&&<><label className="admin-field"><span>本店微信接收账号</span><SelectInput aria-label="门店消息接收账号" value={user} disabled={busy} onChange={e=>setUser(e.target.value)}><option value="">请选择本门店账号</option>{users.filter(u=>u.enabled&&u.storeId===store).map(u=><option value={u.id} key={u.id}>{u.displayName}（{u.username}）</option>)}</SelectInput></label><div className="button-row"><ActionButton className="a-secondary" disabled={busy||!user||!config.serviceConfigured} onClick={()=>void bind()}>生成微信绑定链接</ActionButton><ActionButton className="a-link" disabled={busy||!config.recipient?.adminUserId} onClick={()=>void bind(true)}>解绑接收人</ActionButton></div></>}
-            {binding&&<div className="binding-link"><p>请本人 15 分钟内在微信打开、关注服务号并确认绑定。</p><TextArea aria-label="微信绑定链接" readOnly value={binding}/><ActionButton className="a-link" onClick={()=>navigator.clipboard.writeText(binding).then(()=>ctx.notify('绑定链接已复制。')).catch(e=>setError(e.message))}>复制绑定链接</ActionButton></div>}
+            {binding&&<div className="binding-link"><p>请本人 15 分钟内在微信打开、关注服务号并确认绑定。</p><TextArea aria-label="微信绑定链接" readOnly value={binding}/><ActionButton className="a-link" onClick={()=>copyText(binding).then(()=>ctx.notify('绑定链接已复制。')).catch(e=>setError(e.message))}>复制绑定链接</ActionButton></div>}
           </>:<p className="field-note">选择门店后查看绑定状态与接收账号。</p>}
           <p className="field-note">当前“待接单提醒”用于新预约和待确认超时。已处理的预约停止旧待接单提醒；其余状态变化保留在 PC 消息。更换接收人后，待发消息不会转给新人员。</p>
         </section>

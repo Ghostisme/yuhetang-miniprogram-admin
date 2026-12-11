@@ -8,7 +8,7 @@ import './image-list-editor.css'
 export const imagePaths=(values:string[])=>[...new Set(values.map(value=>value.trim()).filter(Boolean))]
 
 /** New rows and blank pasted lines are draft data; clean them only when saving. */
-export default function ImageListEditor({label,value,onChange,canBrowse=false,canUpload=false,storeId='',disabled=false}:{label:string;value:string[];onChange:(value:string[])=>void;canBrowse?:boolean;canUpload?:boolean;storeId?:string;disabled?:boolean}){
+export default function ImageListEditor({label,value,onChange,canBrowse=false,canUpload=false,storeId='',disabled=false,context='相册',limit}:{label:string;value:string[];onChange:(value:string[])=>void;canBrowse?:boolean;canUpload?:boolean;storeId?:string;disabled?:boolean;context?:string;limit?:number}){
   const inputId=useId(),images=imagePaths(value)
   const editor=useRef<HTMLDivElement>(null),focusRow=useRef<number|null>(null)
   const [open,setOpen]=useState(false),[batch,setBatch]=useState(false)
@@ -17,7 +17,7 @@ export default function ImageListEditor({label,value,onChange,canBrowse=false,ca
   function addRow(index=value.length){const next=[...value];next.splice(index,0,'');focusRow.current=index;onChange(next)}
   function move(index:number,direction:number){const next=[...value];[next[index],next[index+direction]]=[next[index+direction],next[index]];onChange(next)}
   return <div ref={editor} className="image-list-editor field-wide" role="group" aria-labelledby={`${inputId}-heading`}>
-    <div className="image-list-heading"><span id={`${inputId}-heading`}>{label}</span><small>{images.length} 张图片</small><div className="image-list-tools">
+    <div className="image-list-heading"><span id={`${inputId}-heading`}>{label}</span><small>{images.length}{limit?` / ${limit}`:''} 张图片</small><div className="image-list-tools">
       {canUpload&&<AssetUploadButton multiple storeId={storeId} disabled={disabled} onUploaded={rows=>append(rows.map(row=>row.url))}/>}
       {canBrowse&&<ActionButton type="button" className="a-secondary" disabled={disabled} onClick={()=>setOpen(true)}><Images size={16}/>从素材库添加</ActionButton>}
       <ActionButton type="button" className="a-secondary" disabled={disabled} onClick={()=>addRow()}><Plus size={16}/>添加图片路径</ActionButton>
@@ -41,9 +41,10 @@ export default function ImageListEditor({label,value,onChange,canBrowse=false,ca
         <ActionButton type="button" className="a-danger" aria-label={`移除第 ${index+1} 张图片`} title="移除图片" disabled={disabled} onClick={()=>onChange(value.filter((_,i)=>i!==index))}><Minus size={15}/></ActionButton>
       </div>
     </div>)}</div></Image.PreviewGroup>
-    {!value.length&&<p className="image-list-empty">暂无相册图片，可上传图片或从素材库添加。</p>}
+    {!value.length&&<p className="image-list-empty">暂无{context}图片，可上传图片或从素材库添加。</p>}
     {batch&&<TextArea id={inputId} aria-label={label} rows={3} disabled={disabled} value={value.join('\n')} placeholder="每行填写一张图片路径，可直接回车换行或粘贴多行" onChange={event=>onChange(event.target.value.split(/\r\n|\r|\n/))}/>}
-    <p className="image-list-hint">上传后自动进入素材库并加入相册；可调整顺序或移除本次引用，不会删除素材。修改后请保存，保存时去除空行和重复图片。</p>
+    {limit&&images.length>limit&&<p className="admin-error" role="alert">{label}最多 {limit} 张，请移除多余图片后保存。</p>}
+    <p className="image-list-hint">上传后自动进入素材库并加入{context}；可预览、排序或移除引用，不会删除素材。修改后请保存，保存时去除空行和重复图片。</p>
     <AssetPicker open={open&&!disabled} multiple used={images} storeId={storeId} canUpload={canUpload} onClose={()=>setOpen(false)} onSelect={rows=>append(rows.map(row=>row.url))}/>
   </div>
 }

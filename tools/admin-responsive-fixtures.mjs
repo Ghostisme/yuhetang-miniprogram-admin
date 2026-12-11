@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises'
 import {createServer} from 'node:http'
-import {resolve,extname,sep} from 'node:path'
+import {resolve,extname,sep,dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
 
 const source = (await Promise.all(['Admin','AppointmentDetail','ChatInbox','Notifications','DataImports','Dianping','PaymentReservation','WechatMenu','Customers'].map(n=>readFile(`src/${n}.tsx`,'utf8')))).join('\n')
 const permissions = [...new Set([...source.matchAll(/['"]([a-z_-]+:[a-z_]+)['"]/g)].map(m=>m[1]))]
@@ -65,7 +66,7 @@ export async function mockAdmin(context, hq = true, {guidesSeen = true} = {}) {
       const match=path.match(/^\/api\/admin\/import-guides\/(members|therapists|stores|services|store-services|dianping-customers|dianping-orders)(\/example)?$/)
       if(match){
         const extension=match[2]?'xlsx':'json'
-        const body=await readFile(resolve('../yuhetang-miniprogram-backend/target-api/import-guide-fixtures',`${match[1]}.${extension}`))
+        const body=await readFile(resolve(dirname(fileURLToPath(import.meta.url)),'../../yuhetang-miniprogram-backend/target-api/import-guide-fixtures',`${match[1]}.${extension}`))
         return route.fulfill({body,contentType:extension==='json'?'application/json':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
       }
     }

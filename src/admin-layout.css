@@ -263,7 +263,8 @@
 .operations .catalog-editor-header .toggle-field { flex-shrink: 0; }
 
 @media (min-width: 751px) {
-  .operations { height: 100dvh; min-height: 0; overflow: hidden; }
+  /* dvh 不被旧浏览器识别时整条声明会被丢弃，先给 vh 兜底。 */
+  .operations { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   .operations .ops-body { height: 100%; min-height: 0; }
   .operations .ops-main { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
   .operations .ops-topbar { position: relative; }

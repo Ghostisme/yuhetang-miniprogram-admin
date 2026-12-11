@@ -56,7 +56,7 @@
 }
 
 @media (max-width:1023px) {
-  .operations { height:100dvh; min-height:0; overflow:hidden; font-size:14px; }
+  .operations { height:100vh; height:100dvh; min-height:0; overflow:hidden; font-size:14px; }
   .operations .ops-sidebar { display:none; }
   .operations .ops-body { display:flex; flex-direction:column; height:100%; min-height:0; margin-left:0; }
   .operations .ops-topbar { flex-shrink:0; height:64px; padding:0 20px; position:relative; }
