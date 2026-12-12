@@ -13,8 +13,8 @@ try{
   for(const [width,height] of [[1366,900],[390,844],[320,568]]){
     const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'})
     await mockAdmin(context,true)
-    const state={status:'WAITING',queued:true,ready:false,failRead:false,failPost:false,lastAttempt:'',lastSuccess:'',posts:0,hold:false,release:null}
-    const sync=()=>({enabled:true,state:state.status,priorityQueued:state.queued,lastAttempt:state.lastAttempt,lastSuccess:state.lastSuccess,stale:!state.ready,historyComplete:false})
+    const state={status:'WAITING',queued:true,ready:false,failRead:false,failPost:false,lastAttempt:'',lastSuccess:'',historyError:'',posts:0,hold:false,release:null}
+    const sync=()=>({enabled:true,state:state.status,priorityQueued:state.queued,lastAttempt:state.lastAttempt,lastSuccess:state.lastSuccess,stale:!state.ready,historyComplete:false,historyError:state.historyError,historyState:state.historyError?'ERROR':'READY',historyLastSuccess:state.lastSuccess})
     await context.route('**/api/**',async route=>{
       const req=route.request(),url=new URL(req.url()),path=url.pathname,json=data=>route.fulfill({json:data})
       if(path==='/api/admin/me')return json({id:'progress-hq',name:'测试总部',hq:true,storeId:'',permissions:['customers:read','wallets:read']})
@@ -80,6 +80,15 @@ try{
       state.failRead=true;await page.clock.fastForward(15100);await settle()
       assert.match(await drawer.innerText(),/6,018\.00/)
       await status.getByText(/最近一次状态检查失败/).waitFor();state.failRead=false
+    })
+    await check('deferred consumption does not hide the current balance or pretend all history succeeded',async()=>{
+      state.historyError='SOURCE_ORDER_STATUS_UNKNOWN';await page.clock.fastForward(15100);await settle()
+      await status.getByText('会员卡余额已更新，消费记录待核对',{exact:true}).waitFor()
+      assert.match(await drawer.innerText(),/6,018\.00/)
+      assert.match(await status.innerText(),/消费记录更新/)
+      assert.doesNotMatch(await status.innerText(),/酷鼠数据同步成功/)
+      await page.screenshot({path:resolve(out,`history-deferred-${width}.png`),animations:'disabled'})
+      state.historyError=''
     })
     await drawer.locator('.ant-drawer-close').click();await settle()
     state.status='WAITING';state.queued=true;state.ready=false;state.lastSuccess=''

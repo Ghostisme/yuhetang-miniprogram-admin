@@ -47,3 +47,15 @@ test('query errors and no match cannot appear as successful empty results',()=>{
   assert.equal(memberSourcePhase(info('UNKNOWN_CODE')),'UNKNOWN')
   assert.match(memberSourceView(info('READY',{stale:true})).title,/上次.*尚未取得最新/)
 })
+
+test('deferred history is not mistaken for a stale balance or successful empty history',()=>{
+  const partial=info('READY',{lastSuccess:'2026-12-12T15:00:00+08:00',historyError:'SOURCE_ORDER_STATUS_UNKNOWN',historyState:'ERROR',stale:false})
+  const view=memberSourceView(partial)
+  assert.equal(view.active,false);assert.equal(view.warning,true)
+  assert.match(view.title,/余额已更新.*消费记录待核对/)
+  assert.doesNotMatch(view.title,/数据同步成功/)
+  assert.match(memberSourceEmpty(partial,'consumption').title,/待核对/)
+  assert.doesNotMatch(memberSourceEmpty(partial,'consumption').title,/暂无/)
+  assert.match(memberSourceEmpty(partial,'wallet').title,/未发现储值卡/)
+  assert.match(memberSourceView(info('READY',{...partial.sourceSync,stale:true})).title,/上次.*尚未取得最新/)
+})
