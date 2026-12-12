@@ -23,7 +23,7 @@ export default function MemberSourceStatus({info,compact=false,checkedAt=0,reque
     {sync?.lastSuccess&&sync.historyComplete===false&&<div>当前仅包含已取得的消费记录，不代表完整历史；日期仅用于过滤已有记录。</div>}
   </>
   const title=requesting?'正在提交查询请求…':view.title
-  const shortDetail=view.phase==='READY'&&sync?.historyError?'会员卡余额已更新；消费流水待核对，保留原记录。':view.phase==='LOGIN_REQUIRED'?'需管理员恢复服务器登录后重试，继续等待不会取得新数据。':view.phase==='ERROR'?'保留上次数据，请检查同步服务或稍后重试。':view.phase==='NO_MATCH'?'请核对酷鼠登记的手机号，未匹配不代表余额为零。':view.phase==='PHONE_REQUIRED'?'请先补齐并核对客户手机号。':view.phase==='NOT_CONFIGURED'?'请联系管理员配置同步服务。':view.phase==='UNKNOWN'?view.detail:''
+  const shortDetail=view.phase==='READY'&&sync?.historyError?'会员卡余额已更新；消费流水待核对，保留原记录。':view.phase==='LOGIN_REQUIRED'?'需管理员恢复服务器登录后重试，继续等待不会取得新数据。':view.phase==='ERROR'?view.detail:view.phase==='NO_MATCH'?'请核对酷鼠登记的手机号，未匹配不代表余额为零。':view.phase==='PHONE_REQUIRED'?'请先补齐并核对客户手机号。':view.phase==='NOT_CONFIGURED'?'请联系管理员配置同步服务。':view.phase==='UNKNOWN'?view.detail:''
   const description=<div className='member-source-progress' data-phase={view.phase}>
     {(requesting||!compact||shortDetail)&&<p>{requesting?'正在请求后台接收任务，尚不能视为已开始同步。':compact?shortDetail:view.detail}</p>}
     {!requesting&&view.active&&<div className='member-source-stage' aria-label='同步进度'>

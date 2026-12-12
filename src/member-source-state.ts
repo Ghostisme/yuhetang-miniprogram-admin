@@ -24,12 +24,13 @@ export function memberSourcePollDelay(info:MemberSourceInfo|null|undefined){retu
 export function memberSourceView(info:MemberSourceInfo|null|undefined){
   const phase=memberSourcePhase(info),sync=info?.sourceSync
   const historyDeferred=!!sync?.historyError
+  const balanceMismatch=sync?.lastError==='SOURCE_TOTAL_MISMATCH'
   const priorFailure=phase==='WAITING'&&sync?.priorityQueued&&['LOGIN_REQUIRED','ERROR','NO_MATCH'].includes(sync.state)
   const titles:Record<MemberSourcePhase,string>={
     NOT_CONFIGURED:'无法查询：酷鼠同步尚未配置',
     PHONE_REQUIRED:'无法查询：客户档案缺少手机号',
     LOGIN_REQUIRED:'查询已中止：酷鼠登录失效',
-    ERROR:'本次查询未成功',
+    ERROR:balanceMismatch?'酷鼠账户总额与储值卡明细不一致':'本次查询未成功',
     NO_MATCH:'酷鼠未匹配到该客户',
     WAITING:priorFailure?'重新查询已排队，尚未开始':'查询已排队，等待后台接收',
     SYNCING:'后台正在同步酷鼠数据',
@@ -40,7 +41,7 @@ export function memberSourceView(info:MemberSourceInfo|null|undefined){
     NOT_CONFIGURED:'请联系管理员配置同步服务。当前没有发起有效的酷鼠查询。',
     PHONE_REQUIRED:'请先核对并补齐客户手机号，再重新查询。',
     LOGIN_REQUIRED:'最近一次查询已中止，当前没有正在执行的同步。请管理员更新服务器保存的酷鼠登录状态后重试；仅在电脑浏览器登录不会自动恢复服务器连接。',
-    ERROR:'未取得本次查询结果，已保留上次成功的数据。请检查同步服务或稍后重试。',
+    ERROR:balanceMismatch?'酷鼠会员账户总额与储值卡明细合计不一致。本次余额未更新，页面保留上次成功数据；请先核对酷鼠当前账户及逐卡余额，再重试同步。':'未取得本次查询结果，已保留上次成功的数据。请检查同步服务或稍后重试。',
     NO_MATCH:'请核对该客户在酷鼠登记的手机号。未匹配不代表余额为零。',
     WAITING:priorFailure&&sync?.state==='LOGIN_REQUIRED'
       ?'上一轮因酷鼠登录失效中止。本次重试已入队；若管理员尚未恢复服务器登录，重试仍无法成功。'
