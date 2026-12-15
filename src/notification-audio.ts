@@ -15,7 +15,12 @@ export function stopNotificationAudio(){generation++;window.speechSynthesis?.can
 async function chime(settings:DesktopAlertSettings){
   if(!context)return
   const start=context.currentTime,notes=settings.sound==='dingdong'?[[783.99,0],[659.25,.38]]:[[523.25,0],[659.25,.26],[783.99,.52]]
-  const master=context.createGain();master.gain.value=settings.volume/100*.18;master.connect(context.destination)
+  // The previous 0.18 cap left the chime about 13 dB below full scale even at
+  // a saved volume of 100%. Raise it and compress overlapping notes to avoid clipping.
+  const master=context.createGain(),compressor=context.createDynamicsCompressor()
+  master.gain.value=settings.volume/100*.78
+  compressor.threshold.value=-8;compressor.knee.value=6;compressor.ratio.value=10;compressor.attack.value=.004;compressor.release.value=.18
+  master.connect(compressor);compressor.connect(context.destination)
   for(const [frequency,offset] of notes)for(const [multiple,strength] of [[1,1],[2,.2],[3,.07]]){
     const oscillator=context.createOscillator(),gain=context.createGain(),at=start+offset
     oscillator.type='sine';oscillator.frequency.value=frequency*multiple
@@ -23,7 +28,7 @@ async function chime(settings:DesktopAlertSettings){
     oscillator.connect(gain);gain.connect(master);oscillator.start(at);oscillator.stop(at+.9)
     oscillator.onended=()=>{oscillator.disconnect();gain.disconnect()}
   }
-  await new Promise(resolve=>setTimeout(resolve,1450));master.disconnect()
+  await new Promise(resolve=>setTimeout(resolve,1450));master.disconnect();compressor.disconnect()
 }
 async function speak(settings:DesktopAlertSettings,event:string,version:number){
   if(!speechSupported())return
