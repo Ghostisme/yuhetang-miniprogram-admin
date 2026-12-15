@@ -4,7 +4,7 @@ import {Bell,Play,RefreshCw,Save,ShieldCheck,Volume2} from 'lucide-react'
 import type {Ctx} from './Admin'
 import {api,displayTime} from './api'
 import {ActionButton,SelectInput,TextArea,TextInput} from './components/AdminControls'
-import {alertEvents,announcement,desktopAdmin,normalizeDesktopAlerts,validDesktopAlerts,type AlertEvent,type DesktopAlertSettings as Settings} from './desktop-alert-settings'
+import {alertEvents,announcement,desktopAdmin,desktopVolumeAdmin,normalizeDesktopAlerts,validDesktopAlerts,type AlertEvent,type DesktopAlertSettings as Settings} from './desktop-alert-settings'
 import {activateAudio,audioReady,pcAudioSupported,playNotificationAudio,speechSupported} from './notification-audio'
 import {inboxChanged} from './use-admin-notifications'
 import './desktop-alerts.css'
@@ -26,12 +26,17 @@ export function DesktopAudioGate({settings}:{settings:Settings}){
 
 export default function DesktopAlertSettings({ctx}:{ctx:Ctx}){
   const [draft,setDraft]=useState<Settings|null>(null),[saved,setSaved]=useState<Settings|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState('')
+  const [volume,setVolume]=useState<number|null>(null),[savedVolume,setSavedVolume]=useState<number|null>(null),[volumeRevision,setVolumeRevision]=useState(0),[volumeSavedAt,setVolumeSavedAt]=useState('')
   const [previewEvent,setPreviewEvent]=useState<AlertEvent>('appointment.created')
   const permitted=desktopAdmin(ctx.me)
+  const volumeOnly=desktopVolumeAdmin(ctx.me)&&!permitted
   async function load(){setBusy('load');setError('');try{const result=normalizeDesktopAlerts(await api<unknown>('/api/admin/desktop-notifications'));if(!result)throw new Error('服务器返回的 PC 提醒配置不完整。');setDraft(result);setSaved(result)}catch(e){setError((e as Error).message)}finally{setBusy('')}}
-  useEffect(()=>{if(permitted)void load()},[ctx.me.id,permitted])
-  if(!permitted)return <Alert type="warning" showIcon title="仅系统超管可配置 PC 消息提醒"/>
+  async function loadVolume(){setBusy('load');setError('');try{const result=await api<{revision:number;volume:number;savedAt?:string}>('/api/admin/desktop-notifications/volume');setVolume(result.volume);setSavedVolume(result.volume);setVolumeRevision(result.revision);setVolumeSavedAt(result.savedAt||'')}catch(e){setError((e as Error).message)}finally{setBusy('')}}
+  useEffect(()=>{if(permitted)void load();else if(volumeOnly)void loadVolume()},[ctx.me.id,permitted,volumeOnly])
+  if(!permitted&&!volumeOnly)return <Alert type="warning" showIcon title="当前账号未获得 PC 消息提醒配置权限"/>
+  if(volumeOnly)return <div className="desktop-alert-settings"><section className="ops-card"><div className="card-heading"><div><h3>PC 提示音音量</h3><p>总部角色已授权此账号单独调整全局提示音音量。</p></div><Volume2 size={23}/></div>{error&&<Alert type="error" showIcon title={error}/>}<label className="admin-field"><span>播放音量 <output>{volume===null?'—':volume===0?'最低可听档':`${volume}%`}</output></span><input aria-label="播放音量" type="range" min="0" max="100" step="1" value={volume??0} disabled={!!busy||volume===null} onChange={e=>setVolume(Number(e.target.value))}/><small className="field-note">最低档仍保持可听音量；需要静音时关闭提示音或语音播报开关。</small></label><div className="button-row"><ActionButton className="a-primary" disabled={!!busy||volume===null||volume===savedVolume} onClick={()=>void saveVolume()}><Save size={16}/>{busy==='volume-save'?'正在保存…':'保存音量'}</ActionButton><ActionButton className="a-link" disabled={!!busy} onClick={()=>void loadVolume()}><RefreshCw size={15}/>重新加载</ActionButton></div><p className="field-note">{volume===savedVolume?volumeSavedAt?`最近保存：${displayTime(volumeSavedAt)}`:'当前为已保存音量。':'音量尚未保存。'}新设置会在各在线后台账号下一次检查消息时生效。</p></section></div>
   async function save(){if(!draft||!validDesktopAlerts(draft))return;setBusy('save');setError('');try{const next=normalizeDesktopAlerts(await api<unknown>('/api/admin/desktop-notifications',{method:'PUT',body:JSON.stringify(draft)}));if(!next)throw new Error('保存结果不完整，请重新加载核实。');setDraft(next);setSaved(next);inboxChanged();ctx.notify('PC 提醒配置已保存，各在线账号下次检查消息时生效。')}catch(e){setError((e as Error).message)}finally{setBusy('')}}
+  async function saveVolume(){if(volume===null)return;setBusy('volume-save');setError('');try{const next=await api<{revision:number;volume:number;savedAt?:string}>('/api/admin/desktop-notifications/volume',{method:'PUT',body:JSON.stringify({revision:volumeRevision,volume})});setVolume(next.volume);setSavedVolume(next.volume);setVolumeRevision(next.revision);setVolumeSavedAt(next.savedAt||'');inboxChanged();ctx.notify('PC 提示音音量已保存。')}catch(e){setError((e as Error).message)}finally{setBusy('')}}
   async function test(){if(!draft)return;setBusy('test');setError('');try{await activateAudio();await playNotificationAudio({...draft,enabled:true,events:[previewEvent]},previewEvent);ctx.notify('试播结束；没有保存配置或发送真实业务消息。')}catch(e){setError((e as Error).message)}finally{setBusy('')}}
   function patch<K extends keyof Settings>(key:K,value:Settings[K]){setDraft(current=>current?{...current,[key]:value}:current)}
   function patchSpeech(event:AlertEvent,text:string){setDraft(current=>current?{...current,speechTexts:{...current.speechTexts,[event]:text},...(event==='appointment.created'?{speechText:text}:{})}:current)}
@@ -39,7 +44,7 @@ export default function DesktopAlertSettings({ctx}:{ctx:Ctx}){
   return <div className="desktop-alert-settings">
     {error&&<Alert type="error" showIcon title={error}/>}
     <section className="ops-card">
-      <div className="card-heading"><div><h3>PC 消息提醒配置</h3><p>超管统一配置；各账号仍只接收原有权限范围内的消息。</p></div><ShieldCheck size={23}/></div>
+      <div className="card-heading"><div><h3>PC 消息提醒配置</h3><p>完整提醒规则仅系统超管可改；提示音音量可单独授权给总部岗位。</p></div><ShieldCheck size={23}/></div>
       <Alert type="info" showIcon title="统一设置电脑提醒" description="在这里配置电脑弹窗、提示音和语音。门店微信、短信接收方式可在消息中心设置。"/>
       {!draft?<p className="field-note">{busy==='load'?'正在读取配置…':'配置未加载，请重新加载。'}</p>:<>
         <div className="desktop-alert-master"><div><strong>开启 PC 消息提醒</strong><p>全局总开关，保存后对有消息权限的在线后台账号生效。</p></div><Switch aria-label="开启 PC 消息提醒" checked={draft.enabled} disabled={!!busy} onChange={value=>patch('enabled',value)}/></div>

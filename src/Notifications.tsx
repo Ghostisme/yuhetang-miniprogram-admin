@@ -150,7 +150,7 @@ export default function Notifications({ctx}:{ctx:Ctx}){
         <section className="ops-card notification-channel" aria-label="PC端消息通知">
           <div className="card-heading"><div><h3>PC端消息通知</h3><p>后台铃铛 + 本账号站内消息 + 桌面提醒</p></div><Bell size={22}/></div>
           {toggle('本店预约生成 PC 消息','pcEnabled')}
-          <p className="field-note">本店 PC 消息开关仅系统超管可修改。提示音、语音及全局提醒在「PC 消息提醒」统一配置。</p>
+          <p className="field-note">本店 PC 消息开关由系统超管管理；全局音量可在「角色与权限」中授权总部岗位单独调整。</p>
           <p className="field-note">新预约、状态变化和待确认超时进入后台；点击通知可查看对应预约。客户新咨询单独显示未读数量。</p>
           <div className="connection-status"><i className={browser==='granted'&&desktop?'online':''}/>{browser==='unsupported'?'此浏览器不支持桌面提醒':browser==='denied'?'浏览器已拒绝，请在网站设置中授权':browser==='granted'?(desktop?'本账号桌面提醒已开启':'本账号桌面提醒已关闭'):'浏览器尚未授权'}</div>
           <label className="toggle-field"><TextInput type="checkbox" disabled={browser==='unsupported'} checked={desktop} onChange={e=>{setDesktop(e.target.checked);setDesktopEnabled(ctx.me.id,e.target.checked)}}/><span>本账号在此浏览器显示桌面提醒</span></label>

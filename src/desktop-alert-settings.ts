@@ -1,6 +1,7 @@
 import type {AdminIdentity} from './types'
 
 export const desktopPermission='desktop-notifications:write'
+export const desktopVolumePermission='desktop-notifications:volume'
 export const alertEvents=[['appointment.created','新顾客预约'],['appointment.reschedule_requested','顾客改约申请'],['appointment.overdue','预约待确认超时'],['chat.new','顾客新咨询']] as const
 export type AlertEvent=typeof alertEvents[number][0]
 export type SpeechTexts=Record<AlertEvent,string>
@@ -15,6 +16,7 @@ export const defaultDesktopAlerts:DesktopAlertSettings={revision:0,enabled:true,
 // An older server can still show existing desktop popups, but must not invent an audio policy.
 export const legacyDesktopAlerts:DesktopAlertSettings={...defaultDesktopAlerts,soundEnabled:false,speechEnabled:false}
 export function desktopAdmin(me:AdminIdentity){return me.hq&&me.roleIds?.includes('hq')===true&&me.permissions.includes(desktopPermission)}
+export function desktopVolumeAdmin(me:AdminIdentity){return me.hq&&me.permissions.includes(desktopVolumePermission)}
 const validSpeech=(text:unknown):text is string=>typeof text==='string'&&text.trim().length>0&&text.length<=180&&!/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(text)
 export function validDesktopAlerts(value:unknown):value is DesktopAlertSettings{
   if(!value||typeof value!=='object')return false
