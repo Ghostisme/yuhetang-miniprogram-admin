@@ -15,11 +15,11 @@ export function stopNotificationAudio(){generation++;window.speechSynthesis?.can
 async function chime(settings:DesktopAlertSettings){
   if(!context)return
   const start=context.currentTime,notes=settings.sound==='dingdong'?[[783.99,0],[659.25,.38]]:[[523.25,0],[659.25,.26],[783.99,.52]]
-  // The previous 0.18 cap left the chime about 13 dB below full scale even at
-  // a saved volume of 100%. Raise it and compress overlapping notes to avoid clipping.
+  // The previous 0.18 cap left the chime about 15 dB below full scale even at
+  // a saved volume of 100%. Use the full configured gain and limit peaks near 0 dB.
   const master=context.createGain(),compressor=context.createDynamicsCompressor()
-  master.gain.value=settings.volume/100*.78
-  compressor.threshold.value=-8;compressor.knee.value=6;compressor.ratio.value=10;compressor.attack.value=.004;compressor.release.value=.18
+  master.gain.value=settings.volume/100
+  compressor.threshold.value=-1;compressor.knee.value=0;compressor.ratio.value=20;compressor.attack.value=.003;compressor.release.value=.15
   master.connect(compressor);compressor.connect(context.destination)
   for(const [frequency,offset] of notes)for(const [multiple,strength] of [[1,1],[2,.2],[3,.07]]){
     const oscillator=context.createOscillator(),gain=context.createGain(),at=start+offset
