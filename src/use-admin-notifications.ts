@@ -32,7 +32,7 @@ export function useAdminNotifications(me:AdminIdentity|null,activeTab:string,ope
         const rawSettings=messages.desktopAlerts??chatOnlySettings
         const settings=normalizeDesktopAlerts(rawSettings)??(rawSettings?{...legacyDesktopAlerts,enabled:false}:legacyDesktopAlerts)
         setDesktopSettings(settings)
-        if(!settings.enabled||settings.volume===0||(!settings.soundEnabled&&!settings.speechEnabled))stopNotificationAudio()
+        if(!settings.enabled||(!settings.soundEnabled&&!settings.speechEnabled))stopNotificationAudio()
         if(first)startedAt=Date.parse(messages.asOf)||Date.now()
         let audible=false
         if(!first)for(const row of messages.items){if(!seen.has(row.id)&&Date.parse(row.createdAt)>startedAt){

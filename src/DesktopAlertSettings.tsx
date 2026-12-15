@@ -16,7 +16,7 @@ export function DesktopAudioGate({settings}:{settings:Settings}){
     window.addEventListener('yht-audio-state-changed',update);window.addEventListener('yht-audio-playback-failed',failed)
     return()=>{window.removeEventListener('yht-audio-state-changed',update);window.removeEventListener('yht-audio-playback-failed',failed)}
   },[])
-  if(!pcAudioSupported()||!settings.enabled||settings.volume===0||(!settings.soundEnabled&&!settings.speechEnabled))return null
+  if(!pcAudioSupported()||!settings.enabled||(!settings.soundEnabled&&!settings.speechEnabled))return null
   async function enable(){setBusy(true);setError('');try{await activateAudio();await playNotificationAudio(settings,settings.events[0])}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
   return <aside className={`desktop-audio-gate ${ready?'is-ready':''}`} aria-label="本机消息声音">
     <Volume2 size={19}/><div><strong>{ready?'本页声音已启用':'点击启用本机消息声音'}</strong><span>{error||(!speechSupported()&&settings.speechEnabled?'当前浏览器不支持语音播报，仍可播放提示音。':ready?'保持后台、浏览器和电脑开启；请勿静音本网站。':'浏览器要求先点击一次。此操作只启用本页声音，不修改全局配置。')}</span></div>
@@ -48,7 +48,7 @@ export default function DesktopAlertSettings({ctx}:{ctx:Ctx}){
             {([['desktopEnabled','桌面弹窗'],['soundEnabled','提示音'],['speechEnabled','语音播报']] as const).map(([key,label])=><label className="toggle-field" key={key}><Switch aria-label={label} checked={draft[key]} disabled={!!busy} onChange={value=>patch(key,value)}/><span>{label}</span></label>)}
             <p className="field-note">桌面弹窗还需每台电脑授予浏览器通知权限；声音无需授予桌面弹窗权限，但必须在本页点击启用。</p>
             <label className="admin-field"><span>提示音类型</span><SelectInput aria-label="提示音类型" value={draft.sound} disabled={!!busy} onChange={e=>patch('sound',e.target.value as Settings['sound'])}><option value="dingdong">柔和叮咚</option><option value="soft-alarm">轻柔闹钟</option></SelectInput></label>
-            <label className="admin-field"><span>播放音量 <output>{draft.volume}%</output></span><input aria-label="播放音量" type="range" min="0" max="100" step="1" value={draft.volume} disabled={!!busy} onChange={e=>patch('volume',Number(e.target.value))}/></label>
+            <label className="admin-field"><span>播放音量 <output>{draft.volume===0?'最低可听档':`${draft.volume}%`}</output></span><input aria-label="播放音量" type="range" min="0" max="100" step="1" value={draft.volume} disabled={!!busy} onChange={e=>patch('volume',Number(e.target.value))}/><small className="field-note">最低档仍会播放可听提示音；需要静音时关闭对应的提示音或语音播报开关。</small></label>
           </section>
           <section className="desktop-alert-panel"><h4><Volume2 size={18}/>语音与触发事件</h4>
             <p className="field-note">每类事件使用下方对应的文案，先响提示音，再播报文字。每项 1—180 字、不含换行；取消勾选会暂停该事件的声音与语音，文案仍会保留。</p>
@@ -60,7 +60,7 @@ export default function DesktopAlertSettings({ctx}:{ctx:Ctx}){
           </section>
         </div>
         <div className="desktop-alert-preview"><label className="admin-field"><span>预览与试播事件</span><SelectInput aria-label="预览与试播事件" value={previewEvent} disabled={!!busy} onChange={e=>setPreviewEvent(e.target.value as AlertEvent)}>{alertEvents.map(([code,label])=><option key={code} value={code}>{label}</option>)}</SelectInput></label><p>{announcement(draft,previewEvent)}</p><small>试播使用所选事件的当前草稿，即使事件未勾选或总开关关闭也可试播；不会保存配置或发送业务消息。</small></div>
-        <div className="button-row"><ActionButton className="a-primary" disabled={!!busy||!dirty||!validDesktopAlerts(draft)} onClick={()=>void save()}><Save size={16}/>{busy==='save'?'正在保存…':'保存 PC 提醒配置'}</ActionButton><ActionButton className="a-secondary" disabled={!!busy||!validDesktopAlerts(draft)||draft.volume===0||(!draft.soundEnabled&&!draft.speechEnabled)||!pcAudioSupported()} onClick={()=>void test()}><Play size={16}/>{busy==='test'?'正在试播…':'启用并试播（不保存）'}</ActionButton></div>
+        <div className="button-row"><ActionButton className="a-primary" disabled={!!busy||!dirty||!validDesktopAlerts(draft)} onClick={()=>void save()}><Save size={16}/>{busy==='save'?'正在保存…':'保存 PC 提醒配置'}</ActionButton><ActionButton className="a-secondary" disabled={!!busy||!validDesktopAlerts(draft)||(!draft.soundEnabled&&!draft.speechEnabled)||!pcAudioSupported()} onClick={()=>void test()}><Play size={16}/>{busy==='test'?'正在试播…':'启用并试播（不保存）'}</ActionButton></div>
         <p className="field-note">{dirty?'有未保存的修改。':saved?.savedAt?`最近保存：${displayTime(saved.savedAt)}`:'当前为系统默认配置。'}语音音色由电脑的中文语音设置决定。</p>
       </>}
       <ActionButton className="a-link" disabled={!!busy} onClick={()=>void load()}><RefreshCw size={15}/>重新加载配置（放弃未保存修改）</ActionButton>

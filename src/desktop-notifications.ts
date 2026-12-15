@@ -14,6 +14,6 @@ export async function showDesktop(userId:string,id:string,title:string,options:N
     const notice=new Notification(title,{...options,silent:true,tag:`yht-${id}`,icon:'/favicon.svg'})
     notice.onclick=()=>{notice.close();window.focus();onClick()}
   }))
-  if(settings.events.includes(event)&&settings.volume>0&&(settings.soundEnabled||settings.speechEnabled)&&audioReady())tasks.push(oncePerNotification('audio',userId,id,()=>playNotificationAudio(settings,event).catch(()=>{window.dispatchEvent(new Event('yht-audio-playback-failed'))})))
+  if(settings.events.includes(event)&&(settings.soundEnabled||settings.speechEnabled)&&audioReady())tasks.push(oncePerNotification('audio',userId,id,()=>playNotificationAudio(settings,event).catch(()=>{window.dispatchEvent(new Event('yht-audio-playback-failed'))})))
   await Promise.all(tasks)
 }

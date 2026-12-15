@@ -1,7 +1,9 @@
 import {announcement,type DesktopAlertSettings} from './desktop-alert-settings'
 
 let context:AudioContext|undefined,armed=false,generation=0,busy=false
+const minAudibleVolume=.72
 const changed=()=>window.dispatchEvent(new Event('yht-audio-state-changed'))
+export function notificationVolume(volume:number){return minAudibleVolume+(1-minAudibleVolume)*Math.min(100,Math.max(0,volume))/100}
 export function pcAudioSupported(){return typeof AudioContext!=='undefined'&&window.matchMedia('(pointer: fine)').matches}
 export function audioReady(){return armed&&context?.state==='running'}
 export function speechSupported(){return 'speechSynthesis'in window&&'SpeechSynthesisUtterance'in window}
@@ -18,7 +20,7 @@ async function chime(settings:DesktopAlertSettings){
   // The previous 0.18 cap left the chime about 15 dB below full scale even at
   // a saved volume of 100%. Use the full configured gain and limit peaks near 0 dB.
   const master=context.createGain(),compressor=context.createDynamicsCompressor()
-  master.gain.value=settings.volume/100
+  master.gain.value=notificationVolume(settings.volume)
   compressor.threshold.value=-1;compressor.knee.value=0;compressor.ratio.value=20;compressor.attack.value=.003;compressor.release.value=.15
   master.connect(compressor);compressor.connect(context.destination)
   for(const [frequency,offset] of notes)for(const [multiple,strength] of [[1,1],[2,.2],[3,.07]]){
@@ -33,7 +35,7 @@ async function chime(settings:DesktopAlertSettings){
 async function speak(settings:DesktopAlertSettings,event:string,version:number){
   if(!speechSupported())return
   const synth=window.speechSynthesis,utterance=new SpeechSynthesisUtterance(announcement(settings,event))
-  utterance.lang='zh-CN';utterance.rate=.95;utterance.pitch=1.05;utterance.volume=settings.volume/100
+  utterance.lang='zh-CN';utterance.rate=.95;utterance.pitch=1.05;utterance.volume=notificationVolume(settings.volume)
   const voices=synth.getVoices(),chinese=voices.filter(v=>/^zh[-_]/i.test(v.lang))
   utterance.voice=chinese.find(v=>v.localService&&/^zh[-_]CN$/i.test(v.lang))||chinese.find(v=>v.localService)||chinese[0]||null
   await new Promise<void>((resolve,reject)=>{
@@ -44,7 +46,7 @@ async function speak(settings:DesktopAlertSettings,event:string,version:number){
   })
 }
 export async function playNotificationAudio(settings:DesktopAlertSettings,event='appointment.created'){
-  if(!settings.enabled||settings.volume===0||!audioReady()||busy||!settings.events.includes(event)||(!settings.soundEnabled&&!settings.speechEnabled))return false
+  if(!settings.enabled||!audioReady()||busy||!settings.events.includes(event)||(!settings.soundEnabled&&!settings.speechEnabled))return false
   const version=generation;busy=true
   try{if(settings.soundEnabled)await chime(settings);if(version===generation&&settings.speechEnabled)await speak(settings,event,version);return version===generation}
   finally{busy=false}
