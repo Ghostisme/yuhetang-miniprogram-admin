@@ -10,7 +10,7 @@ import { useCompactLayout } from './use-compact-layout'
 import './customer-consumption.css'
 
 type Record = { id:string;storeId:string;storeName:string;source:'WALLET'|'LEGACY'|'KU52';projectName:string;paidFen:number;businessAt:string;referenceNo:string;publicNote:string;accountLabel:string;balanceAfterFen:number|null;status:'RECORDED'|'REVERSED'|'VOIDED';version:number }
-type Result = MemberSourceInfo & {items:Record[];total:number;pageSize:number;historyComplete?:boolean;scope?:string}
+type Result = MemberSourceInfo & {items:Record[];total:number;pageSize:number;historyComplete?:boolean;scope?:string;stores?:{id:string;name:string}[]}
 const money=(fen:number)=>new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'}).format(fen/100)
 const consumptionTime=(value:string)=>new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})
 const statusNames={RECORDED:'已登记',REVERSED:'已冲正',VOIDED:'已作废'}
@@ -31,6 +31,7 @@ export default function CustomerConsumption({ctx,customer,onClose}:{ctx:Ctx;cust
   const records=useRef<HTMLDivElement>(null)
   const compact=useCompactLayout('(max-width: 600px)')
   const sourceOnly=data.dataSource==='KU52',localEnabled=data.localMaintenanceEnabled===true
+  const sourceScopes=sourceOnly?(data.stores||[]).filter(item=>!ctx.stores.some(store=>store.id===item.id)):[]
   const sourceView=memberSourceView(data),sourceEmpty=memberSourceEmpty(data,'consumption')
   async function load(quiet=false){
     if(quiet&&(polling.current||sourceSending.current))return
@@ -85,7 +86,7 @@ export default function CustomerConsumption({ctx,customer,onClose}:{ctx:Ctx;cust
         <div className='consumption-admin-toolbar'><p>{!checkedAt?'正在读取消费记录与同步状态…':sourceOnly?'酷鼠已同步记录 · 日期仅用于筛选':'已登记消费与已核对的历史记录'}</p><div className='button-row'><ActionButton type='button' className='a-secondary' disabled={loading||sourceSubmitting} aria-label='刷新消费记录' onClick={()=>{void refreshSource()}}><RefreshCw size={15}/>{sourceSubmitting?(sourceRequesting?'正在提交…':'正在检查…'):sourceOnly?sourceView.button:'刷新'}</ActionButton>{localEnabled&&ctx.can('wallets:write')&&<ActionButton type='button' className='a-primary' onClick={start}><Plus size={15}/>补录历史消费</ActionButton>}</div></div>
         <MemberSourceStatus info={data} compact checkedAt={checkedAt} requesting={sourceRequesting} readError={sourceReadError}/>
         {localEnabled&&<Alert type='info' showIcon title='历史补录不扣减余额；新消费请在会员余额中登记。'/>}
-        <div className='consumption-admin-filters'>{ctx.me.hq&&<label className='admin-field consumption-store-filter'><span>消费门店</span><SelectInput aria-label='消费门店' value={store} onChange={event=>{setStore(event.target.value);setPage(1)}}><option value=''>全部门店</option>{ctx.stores.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</SelectInput></label>}<label className='admin-field'><span>开始日期</span><TextInput type='date' value={from} max={to||undefined} onChange={event=>{setFrom(event.target.value);setPage(1)}}/></label><label className='admin-field'><span>结束日期</span><TextInput type='date' value={to} min={from||undefined} onChange={event=>{setTo(event.target.value);setPage(1)}}/></label></div>
+        <div className='consumption-admin-filters'>{ctx.me.hq&&<label className='admin-field consumption-store-filter'><span>消费门店</span><SelectInput aria-label='消费门店' value={store} onChange={event=>{setStore(event.target.value);setPage(1)}}><option value=''>全部门店</option>{[...ctx.stores,...sourceScopes].map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</SelectInput></label>}<label className='admin-field'><span>开始日期</span><TextInput type='date' value={from} max={to||undefined} onChange={event=>{setFrom(event.target.value);setPage(1)}}/></label><label className='admin-field'><span>结束日期</span><TextInput type='date' value={to} min={from||undefined} onChange={event=>{setTo(event.target.value);setPage(1)}}/></label></div>
         {error&&<Alert className='consumption-load-error' type='error' showIcon title={error}/>}
       </div>
       <div ref={records} className='consumption-admin-records' role='region' aria-label='消费记录表格，可滚动查看' tabIndex={0} aria-busy={loading}>

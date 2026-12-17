@@ -13,7 +13,7 @@ async function fixture({readonly=false,branch=false}={}){
   const context=await browser.newContext({viewport:{width:1440,height:1000}});contexts.push(context)
   const state={calls:[],rows:[
     {id:'member',name:'王女士',registeredName:'小王',phone:'139****3001',storeId:'shanghai',memberVerified:true,memberGrade:'金卡',originalStoreId:'yuyao',memberStoreName:'余姚路店',sharedNote:'原有提示',privateNote:'本店跟进',sources:['MINIPROGRAM','DIANPING'],firstLoginAt:now,lastLoginAt:now,phoneVerified:true},
-    {id:'nonmember',name:'李先生',phone:'139****3002',storeId:'',memberVerified:false,memberGrade:'',sources:['MINIPROGRAM'],firstLoginAt:now,lastLoginAt:now,phoneVerified:true},
+    {id:'nonmember',name:'李先生',phone:'139****3002',storeId:'',memberVerified:false,memberSourcePending:true,memberGrade:'',sources:['MINIPROGRAM'],firstLoginAt:now,lastLoginAt:now,phoneVerified:true},
     {id:'registration',name:'新登录客户',phone:'',storeId:'',memberVerified:false,sources:['MINIPROGRAM'],registrationOnly:true,firstLoginAt:now,lastLoginAt:now,phoneVerified:false},
   ]}
   await context.addInitScript(()=>sessionStorage.setItem('yht-admin-token','customer-profile-fixture'))
@@ -35,7 +35,8 @@ async function fixture({readonly=false,branch=false}={}){
     if(path==='/api/runtime')return json({customerProfiles:true,developmentLogin:false})
     if(path==='/api/admin/customers'&&method==='GET'){
       const p=url.searchParams
-      const rows=state.rows.filter(row=>(!branch||row.storeId==='shanghai')&&(!p.get('storeId')||row.storeId===p.get('storeId'))&&(!p.get('source')||row.sources.includes(p.get('source')))&&(!p.get('member')||row.memberVerified===(p.get('member')==='MEMBER'))&&(!p.get('search')||(row.name+' '+(row.registeredName||'')).includes(p.get('search'))))
+      const q=p.get('search'),phoneQ=q?.replace(/[^\d]/g,'').replace(/^86(?=1\d{10}$)/,'')
+      const rows=state.rows.filter(row=>(!branch||row.storeId==='shanghai')&&(!p.get('storeId')||row.storeId===p.get('storeId'))&&(!p.get('source')||row.sources.includes(p.get('source')))&&(!p.get('member')||row.memberVerified===(p.get('member')==='MEMBER'))&&(!q||(row.name+' '+(row.registeredName||'')).includes(q)||(row.id==='nonmember'&&phoneQ==='13900003002')))
       return json({items:rows,total:rows.length,page:1,pageSize:30})
     }
     if(path==='/api/admin/customers/member/phone')return json({phone:'13900003001'})
@@ -85,6 +86,17 @@ try{
   await page.getByRole('button',{name:'搜索',exact:true}).click();await rows(page,1)
   assert.equal(await page.locator('tbody tr').getByText('新登录客户',{exact:true}).count(),1)
   checks.push('Search finds login registrations that have not yet authorized a phone')
+  await select(page,'会员状态','会员')
+  const searchBox=page.getByRole('textbox',{name:'搜索客户',exact:true})
+  await searchBox.fill('+86 139 0000 3002');await searchBox.press('Enter')
+  await page.getByText('当前条件下暂无客户档案',{exact:true}).waitFor()
+  await page.getByRole('button',{name:'保留关键词，清除列表筛选',exact:true}).click()
+  await page.getByText('酷鼠会员待核对',{exact:true}).waitFor()
+  assert.equal(await searchBox.inputValue(),'+86 139 0000 3002')
+  const searches=state.calls.filter(call=>call.path==='/api/admin/customers').map(call=>new URLSearchParams(call.query))
+  assert(searches.some(p=>p.get('search')==='+86 139 0000 3002'&&p.get('member')==='MEMBER'))
+  assert(searches.some(p=>p.get('search')==='+86 139 0000 3002'&&p.get('member')===''))
+  checks.push('A zero-result verified member search can retain the same phone and reveal a pending source profile without bypassing store scope')
   const scoped=await fixture({branch:true});await rows(scoped.page,1)
   await scoped.page.getByRole('button',{name:'维护档案',exact:true}).click()
   assert.equal(await scoped.page.getByRole('switch',{name:'会员标识'}).count(),0)

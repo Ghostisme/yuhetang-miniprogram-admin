@@ -47,6 +47,12 @@ test('query errors and no match cannot appear as successful empty results',()=>{
   assert.equal(memberSourcePhase(info('UNKNOWN_CODE')),'UNKNOWN')
   assert.match(memberSourceView(info('READY',{stale:true})).title,/上次.*尚未取得最新/)
 })
+test('unmapped card origin is explained as a synchronization error instead of an absent member',()=>{
+  const unmapped=info('ERROR',{lastError:'SOURCE_STORE_UNMAPPED'})
+  assert.equal(memberSourceView(unmapped).title,'酷鼠会员卡归属未匹配')
+  assert.match(memberSourceEmpty(unmapped,'wallet').detail,/酷鼠已查到档案/)
+  assert.doesNotMatch(memberSourceView(unmapped).title,/未匹配到该客户|暂无/)
+})
 
 test('deferred history is not mistaken for a stale balance or successful empty history',()=>{
   const partial=info('READY',{lastSuccess:'2026-12-12T15:00:00+08:00',historyError:'SOURCE_ORDER_STATUS_UNKNOWN',historyState:'ERROR',stale:false})

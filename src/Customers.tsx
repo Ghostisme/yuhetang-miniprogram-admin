@@ -16,6 +16,7 @@ const phoneLabels: Record<string,string> = { PROVIDED:'有联系电话', NO_PHON
 const phoneState=(customer:Row)=>customer.phoneStatus||(customer.phone?'PROVIDED':'UNKNOWN')
 export default function Customers({ ctx, onExport }: { ctx: Ctx; onExport: () => Promise<void> }) {
   const [data,setData]=useState<Page<Row>>({items:[],total:0}),[page,setPage]=useState(1)
+  const [loading,setLoading]=useState(true)
   const [filters,setFilters]=useState({search:'',member:'',source:'',phoneStatus:''}),[search,setSearch]=useState('')
   const [edit,setEdit]=useState<Row|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)
   const [phone,setPhone]=useState(''),[shared,setShared]=useState<Row|null>(null),[revealed,setRevealed]=useState<Record<string,string>>({})
@@ -25,6 +26,7 @@ export default function Customers({ ctx, onExport }: { ctx: Ctx; onExport: () =>
   const [matchingCustomer,setMatchingCustomer]=useState<Row|null>(null)
   async function refresh(){
     const current=++version.current
+    setLoading(true)
     try {
       const next=await api<Page<Row>>('/api/admin/customers?'+new URLSearchParams({...filters,storeId:ctx.store,page:String(page)}))
       if(current===version.current){
@@ -34,6 +36,7 @@ export default function Customers({ ctx, onExport }: { ctx: Ctx; onExport: () =>
       }
     }
     catch(cause){if(current===version.current)setError((cause as Error).message)}
+    finally{if(current===version.current)setLoading(false)}
   }
   useEffect(()=>{setData({items:[],total:0});setRevealed({});setEdit(null);setWalletCustomer(null);setConsumptionCustomer(null);setMatchingCustomer(null);void refresh();return()=>{version.current++}},[ctx.store,page,filters])
   const canMaster=ctx.me.hq&&ctx.can('customers:master')
@@ -63,6 +66,7 @@ export default function Customers({ ctx, onExport }: { ctx: Ctx; onExport: () =>
     catch(cause){setError((cause as Error).message)}
   }
   const updateFilter=(key:'member'|'source'|'phoneStatus',value:string)=>{setPage(1);setFilters(previous=>({...previous,[key]:value}))}
+  const hasFilters=!!(filters.member||filters.source||filters.phoneStatus)
   return <>
     <section className='ops-card customer-directory'>
       <div className='card-heading'><div><h3>客户档案</h3><p>支持无手机号客户建档，会员卡与余额按独立客户编号关联。微信登录和联系电话授权分别核实。</p></div><div className='button-row'>{canMaster&&ctx.can('customers:write')&&<ActionButton type='button' className='a-primary' onClick={create}><Plus size={14}/>新增客户</ActionButton>}<ActionButton type='button' className='a-secondary' aria-label='刷新客户档案' onClick={()=>{void refresh()}}><RefreshCw size={14}/>刷新</ActionButton>{ctx.me.hq&&ctx.can('customers:export')&&<ActionButton type='button' className='a-secondary' onClick={()=>{void onExport().catch(cause=>setError(cause.message))}}><Download size={14}/>导出</ActionButton>}</div></div>
@@ -77,15 +81,18 @@ export default function Customers({ ctx, onExport }: { ctx: Ctx; onExport: () =>
       {data.items.length?<div className='table-scroll'><ResponsiveTable className='ops-table'><thead><tr><th>姓名 / 联系电话</th><th>接待关联门店</th><th>会员状态</th><th>客户来源</th><th>登录与资料状态</th><th>操作</th></tr></thead><tbody>{data.items.map(customer=><tr key={customer.id+(customer.storeId||'')}>
         <td><strong>{customer.name||'待完善称呼'}</strong>{customer.registeredName&&customer.registeredName!==customer.name&&<small>小程序称呼：{customer.registeredName}</small>}<small>{phoneState(customer)==='PROVIDED'?(revealed[customer.id]||customer.phone):phoneLabels[phoneState(customer)]}</small>{customer.customerNumber&&<small className='customer-number'>客户编号：{customer.customerNumber}</small>}{customer.contactNote&&<small className='customer-note'>{customer.contactNote}</small>}{!customer.registrationOnly&&phoneState(customer)==='PROVIDED'&&ctx.can('appointments:phone')&&!revealed[customer.id]&&<ActionButton type='button' className='a-link' onClick={()=>{void reveal(customer)}}>查看完整电话</ActionButton>}</td>
         <td>{ctx.stores.find(store=>store.id===customer.storeId)?.name||'暂未关联门店'}{customer.privateNote&&<small className='customer-note'>{customer.privateNote}</small>}</td>
-        <td><Tag color={customer.memberVerified?'gold':customer.memberLinkStatus==='REVIEW_REQUIRED'?'warning':'default'}>{customer.memberVerified?'会员':customer.memberLinkStatus==='REVIEW_REQUIRED'?'会员关联待核实':'非会员'}</Tag>{!!customer.memberVerified&&<><small>{customer.memberGrade}</small><small>会员归属：{customer.memberStoreName||'待总部确认'}</small></>}{!!customer.matchReview&&!customer.registrationOnly&&<Tag color='warning'>历史号码待核实</Tag>}</td>
+        <td><Tag color={customer.memberVerified?'gold':customer.memberLinkStatus==='REVIEW_REQUIRED'||customer.memberSourcePending?'warning':'default'}>{customer.memberVerified?'会员':customer.memberLinkStatus==='REVIEW_REQUIRED'?'会员关联待核实':customer.memberSourcePending?'酷鼠会员待核对':'非会员'}</Tag>{!!customer.memberVerified&&<><small>{customer.memberGrade}</small><small>会员归属：{customer.memberStoreName||'待总部确认'}</small></>}{!!customer.matchReview&&!customer.registrationOnly&&<Tag color='warning'>历史号码待核实</Tag>}</td>
         <td>{(customer.sources||[customer.source]).filter(Boolean).map((source:string)=><Tag key={source} color={source==='DIANPING'?'orange':source==='MINIPROGRAM'?'green':'default'}>{labels[source]||source}</Tag>)}</td>
         <td>{customer.firstLoginAt?<><Tag color={customer.phoneVerified?'success':'default'}>{customer.phoneVerified?'微信手机号已授权':phoneState(customer)==='NO_PHONE'?'无手机号 · 未关联自助会员账户':'待完善手机号'}</Tag>{customer.memberLinkStatus==='REVIEW_REQUIRED'&&<small>已授权，等待总部核实会员关联</small>}<small>首次 {displayTime(customer.firstLoginAt)}</small><small>最近 {displayTime(customer.lastLoginAt)}</small></>:<small>尚未关联微信登录</small>}</td>
         <td><div className='customer-row-actions'>{!customer.registrationOnly&&ctx.can('customers:write')&&(customer.storeId||canMaster)?<ActionButton type='button' className='a-link' onClick={()=>{void openEditor(customer)}}>维护档案</ActionButton>:<span className='customer-muted'>{customer.memberLinkStatus==='REVIEW_REQUIRED'?'请在原会员档案中核实关联':customer.registrationOnly?'等待客户完善资料':'只读'}</span>}{!customer.registrationOnly&&canContact&&ctx.can('customers:write')&&<ActionButton type='button' className='a-link' onClick={()=>setMatchingCustomer(customer)}>会员匹配与关联</ActionButton>}{!customer.registrationOnly&&ctx.can('wallets:read')&&<><ActionButton type='button' className='a-link' onClick={()=>setWalletCustomer(customer)}>会员余额</ActionButton><ActionButton type='button' className='a-link' onClick={()=>setConsumptionCustomer(customer)}>消费记录</ActionButton></>}</div></td>
-      </tr>)}</tbody></ResponsiveTable></div>:<div className='data-empty'><UserRound size={30} strokeWidth={1.2}/><p>当前条件下暂无客户档案</p></div>}
+      </tr>)}</tbody></ResponsiveTable></div>:<div className='data-empty'><UserRound size={30} strokeWidth={1.2}/><p>{loading?'正在查找客户档案…':error?'暂时无法读取客户档案':'当前条件下暂无客户档案'}</p>
+        {!!filters.search&&!loading&&!error&&<><p>这里检索本系统的客户档案，不实时搜索酷鼠。{filters.member==='MEMBER'?'“会员”仅显示已核实的档案。':''}{ctx.me.hq&&ctx.store?'也可在右上角切换到「全部门店」后查找。':''}</p>
+          {hasFilters&&<ActionButton type='button' className='a-secondary' onClick={()=>{setPage(1);setFilters({...filters,member:'',source:'',phoneStatus:''})}}>保留关键词，清除列表筛选</ActionButton>}</>}
+      </div>}
       <Pagination current={page} total={data.total} pageSize={30} showSizeChanger={false} onChange={setPage}/>
     </section>
-    {ctx.can('customers:shared')&&<section className='ops-card shared-lookup'><h3>品牌基础档案 · 精确检索</h3><p>须由总部开启，仅返回基础白名单字段。</p><div className='button-row'><TextInput aria-label='基础档案精确手机号' value={phone} onChange={event=>setPhone(event.target.value)} placeholder='完整 11 位手机号' maxLength={11}/><ActionButton className='a-secondary' onClick={()=>{void api('/api/admin/customers/shared-lookup',{method:'POST',body:JSON.stringify({phone})}).then(setShared).catch(cause=>setError(cause.message))}}>精确查询（留痕）</ActionButton></div>{shared&&<pre>{JSON.stringify(shared,null,2)}</pre>}</section>}
-    {walletCustomer&&<MemberWallets key={walletCustomer.id+ctx.store} ctx={ctx} customer={walletCustomer} onClose={()=>setWalletCustomer(null)}/>}
+    {ctx.can('customers:shared')&&<section className='ops-card shared-lookup'><h3>品牌基础档案 · 精确检索</h3><p>须由总部开启，只查询本系统的基础档案，不查询酷鼠储值卡或余额。</p><div className='button-row'><TextInput aria-label='基础档案精确手机号' value={phone} onChange={event=>{setPhone(event.target.value);setShared(null)}} inputMode='tel' placeholder='完整 11 位手机号（可含 +86 或空格）' maxLength={100}/><ActionButton className='a-secondary' onClick={()=>{setShared(null);void api('/api/admin/customers/shared-lookup',{method:'POST',body:JSON.stringify({phone})}).then(setShared).catch(cause=>setError(cause.message))}}>精确查询（留痕）</ActionButton></div>{shared&&<pre>{JSON.stringify(shared,null,2)}</pre>}</section>}
+    {walletCustomer&&<MemberWallets key={walletCustomer.id+ctx.store} ctx={ctx} customer={walletCustomer} onClose={()=>{setWalletCustomer(null);void refresh()}}/>}
     {consumptionCustomer&&<CustomerConsumption key={consumptionCustomer.id+ctx.store} ctx={ctx} customer={consumptionCustomer} onClose={()=>setConsumptionCustomer(null)}/>}
     {matchingCustomer&&canContact&&ctx.can('customers:write')&&<MemberMatching key={matchingCustomer.id} ctx={ctx} customer={matchingCustomer} onClose={()=>setMatchingCustomer(null)} onLinked={()=>{setRevealed({});void refresh()}}/>}
     <Modal title={edit?.id?'客户资料与会员标识':'新增客户档案'} open={!!edit} centered width={600} className='admin-modal' onCancel={()=>{if(!busy)setEdit(null)}} footer={null} destroyOnHidden>
