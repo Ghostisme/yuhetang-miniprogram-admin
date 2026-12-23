@@ -2,7 +2,7 @@ import { aboutImage, aboutImageDuplicates, withAboutContent } from './about-cont
 import ResponsiveTable from './components/ResponsiveTable'
 import {startPolling} from './polling'
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode,type TextareaHTMLAttributes} from 'react'
-import {Bell,CalendarDays,Check,ChevronLeft,ChevronRight,Download,ExternalLink,Image,LayoutDashboard,Leaf,LogOut,MapPin,Menu,MessageCircle,Palette,Plus,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Trash2,Users,UserRound,Volume2,X} from 'lucide-react'
+import {Bell,CalendarDays,Check,ChevronLeft,ChevronRight,Download,ExternalLink,Gift,Image,LayoutDashboard,Leaf,LogOut,MapPin,Menu,MessageCircle,Palette,Plus,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Trash2,Users,UserRound,Volume2,X} from 'lucide-react'
 import {api,claimLabels,clone,dateInput,displayTime,newId,statusLabels} from './api'
 import type {AdminIdentity,Appointment,Page,Row,Rules,Site,Slots,StoreItem,Therapist,ServiceItem} from './types'
 import MiniProgram,{Brand} from './MiniProgram'
@@ -15,6 +15,7 @@ import Imports from './DataImports'
 import Customers from './Customers'
 import WechatMenu from './WechatMenu'
 import ServiceAutoReplies from './ServiceAutoReplies'
+import Lottery from './Lottery'
 import AssetLibrary from './AssetLibrary'
 import {DianpingIntegration,DianpingOrders} from './Dianping'
 import {useAdminNotifications} from './use-admin-notifications'
@@ -46,7 +47,7 @@ function Pager({page,total,size=20,onChange}:{page:number;total:number;size?:num
 function ErrorLine({error}:{error:string}){return error?<Alert type="error" showIcon title={error}/>:null}
 function StoreSelect({ctx,value,onChange,all=false}:{ctx:Ctx;value:string;onChange:(s:string)=>void;all?:boolean}){return <SelectInput aria-label="门店范围" value={value} onChange={e=>onChange(e.target.value)}>{all&&ctx.me.hq&&<option value="">全部门店</option>}{ctx.stores.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</SelectInput>}
 
-const adminMenus=[['dashboard','工作台','dashboard:read',LayoutDashboard],['appointments','预约管理','appointments:read',CalendarDays],['customers','客户档案','customers:read',Users],['therapists','调理师管理','therapists:read',UserRound],['chats','客户沟通','chat:read',MessageCircle],['stores','门店与时段','stores:write',MapPin],['content','品牌与内容','content:read',Palette],['assets','图片素材','assets:read',Image],['wechat-menu','服务号菜单','wechat-menu:read',MessageCircle],['service-replies','服务号自动回复','service-replies:read',MessageCircle],['users','用户管理','users:read',Users],['roles','角色与权限','roles:read',ShieldCheck],['notifications','消息中心','notifications:read',Bell],['desktop-alerts','PC 消息提醒','desktop-notifications:write',Volume2],['imports','资料导入','imports:write',Download],['audit','操作日志','audit:read',SlidersHorizontal],['integrations','扩展与配置','integrations:read',Settings]] as const
+const adminMenus=[['dashboard','工作台','dashboard:read',LayoutDashboard],['appointments','预约管理','appointments:read',CalendarDays],['customers','客户档案','customers:read',Users],['therapists','调理师管理','therapists:read',UserRound],['chats','客户沟通','chat:read',MessageCircle],['stores','门店与时段','stores:write',MapPin],['content','品牌与内容','content:read',Palette],['assets','图片素材','assets:read',Image],['wechat-menu','服务号菜单','wechat-menu:read',MessageCircle],['service-replies','服务号自动回复','service-replies:read',MessageCircle],['lottery','活动抽奖','lottery:read',Gift],['users','用户管理','users:read',Users],['roles','角色与权限','roles:read',ShieldCheck],['notifications','消息中心','notifications:read',Bell],['desktop-alerts','PC 消息提醒','desktop-notifications:write',Volume2],['imports','资料导入','imports:write',Download],['audit','操作日志','audit:read',SlidersHorizontal],['integrations','扩展与配置','integrations:read',Settings]] as const
 
 export default function Admin(){return <AssetUploadProvider><AdminApp/></AssetUploadProvider>}
 function AdminApp(){
@@ -94,6 +95,7 @@ function AdminApp(){
   {viewTab==='assets'&&<AssetLibrary ctx={ctx}/>}
   {viewTab==='wechat-menu'&&<WechatMenu ctx={ctx}/>}
   {viewTab==='service-replies'&&<ServiceAutoReplies key={me.id} ctx={ctx}/>}
+  {viewTab==='lottery'&&<Lottery key={'lottery-'+me.id} ctx={ctx}/>}
   {viewTab==='imports'&&<Imports ctx={ctx}/>}
   {viewTab==='audit'&&<Audit ctx={ctx}/>}
   {viewTab==='integrations'&&<Integrations ctx={ctx}/>}

@@ -1,0 +1,21 @@
+.lottery-admin{display:flex;flex-direction:column;gap:16px;min-width:0}
+.lottery-admin .lot-head,.lottery-admin .lot-save{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:0}
+.lot-save .field-note{flex:1 1 280px;margin:0}
+.lot-picker{display:flex;align-items:center;gap:16px;flex:1 1 280px;min-width:0;flex-wrap:wrap}.lot-picker .admin-select{flex:0 1 320px;min-width:200px}
+.lottery-admin .button-row{flex-wrap:wrap}.lottery-admin .ant-select{width:100%}
+.lot-empty{padding:20px 0;color:var(--muted,#738071);line-height:1.8}
+.lot-depts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:14px}
+.lot-depts button{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;border:1px solid var(--line,#dfe5d6);border-radius:8px;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lot-depts button.on{border-color:#435e4b;background:#eef3e8}.lot-depts b{font-weight:500}.lot-depts span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lot-walkin{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line,#dfe5d6);flex-wrap:wrap}.lot-walkin>span{flex:1 1 160px}.lottery-admin .lot-walkin .ant-select{flex:1 1 240px;width:auto}
+.lot-filters{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0}.lot-filters>.admin-select,.lot-filters>.ant-input{flex:0 1 220px;width:auto;min-width:150px}.lot-filters .field-note{margin:0}
+.lot-prize,.lot-rule,.lot-prize-rule{padding:16px 0;border-top:1px solid var(--line,#dfe5d6)}
+.lot-prize-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.lot-prize-head>div:first-child{flex:1 1 200px;min-width:0}.lot-prize-head h4{margin:2px 0 0;font-size:16px;font-weight:600}.lot-prize-head h4 .ant-tag{margin-left:8px}.lot-prize-head small,.lot-prize-head>span{color:var(--muted,#738071)}
+.lot-winners{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.lot-winners:empty{display:none}.lot-winners span{display:inline-flex;align-items:center;padding:4px 6px 4px 12px;border-radius:6px;background:#eef3e8}.lot-winners button{min-width:28px;min-height:28px;border:0;background:none;font-size:18px;color:#8c4a35;cursor:pointer}
+.lot-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:14px 0}.lot-form .ant-input-number{width:100%}.lot-wide{grid-column:1/-1}
+.lot-switch{display:inline-flex;align-items:center;gap:10px}.lot-toggles{display:flex;flex-wrap:wrap;gap:16px 28px;margin:8px 0 20px}
+.lot-rule{display:flex;flex-direction:column;gap:12px}.lot-rule-head{display:flex;align-items:center;gap:12px}.lot-rule-head .ant-input{flex:1;min-width:0}.lot-rule-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.lot-rule-body .ant-input-number{width:100%}
+.lot-bulk{display:flex;align-items:flex-start;gap:12px;margin:14px 0}.lot-bulk textarea{flex:1;min-width:0}
+.lot-weights{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px 20px;max-height:460px;overflow-y:auto}.lot-weights label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}.lot-weights span{min-width:0}.lot-weights small{display:block;color:var(--muted,#738071)}.lot-weights .ant-input-number{width:96px;flex-shrink:0}
+.lot-prize-rule{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.lot-form,.lot-prize-rule{grid-template-columns:minmax(0,1fr)}.lot-bulk{flex-wrap:wrap}.lot-bulk textarea{flex:1 1 100%}}
